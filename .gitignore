@@ -4,6 +4,25 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Icon?
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
 # Data and artifacts
 data/
 *.tar.gz
