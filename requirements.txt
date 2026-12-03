@@ -1,0 +1,4 @@
+bm25s
+sentence-transformers
+transformers
+accelerate

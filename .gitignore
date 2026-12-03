@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+# Data and artifacts
+data/
+*.tar.gz
+checkpoints/
+
+# JSONL only allowed under results/
+*.jsonl
+!results/**/*.jsonl
