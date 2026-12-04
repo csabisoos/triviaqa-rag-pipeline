@@ -114,23 +114,34 @@ def build_passages(record, evidence_dir):
     return passages
 
 
+def resume_jsonl(path, summarize):
+    """Return {qid: summarize(row)} for the complete lines of an existing JSONL output ({} if absent).
+
+    A trailing line without a newline (interrupted run) is truncated from the file.
+    """
+    done = {}
+    if os.path.exists(path):
+        with open(path, "r+b") as f:
+            good_end = 0
+            for line in f:
+                if not line.endswith(b"\n"):
+                    break
+                row = json.loads(line)
+                done[row["qid"]] = summarize(row)
+                good_end += len(line)
+            f.truncate(good_end)
+    return done
+
+
 def write_chunks(records, evidence_dir, out_path):
     """Write {"qid", "passages"} JSONL lines for records, resuming an existing out_path.
 
     Already written qids are skipped; a trailing partial line from an interrupted run is cut off.
     Returns passage-count and answer-coverage statistics over all records.
     """
-    seen = {}  # qid -> (n_passages, any has_answer)
-    if os.path.exists(out_path):
-        with open(out_path, "r+b") as f:
-            good_end = 0
-            for line in f:
-                if not line.endswith(b"\n"):
-                    break
-                row = json.loads(line)
-                seen[row["qid"]] = (len(row["passages"]), any(p["has_answer"] for p in row["passages"]))
-                good_end += len(line)
-            f.truncate(good_end)
+    # qid -> (n_passages, any has_answer)
+    seen = resume_jsonl(out_path, lambda row: (len(row["passages"]),
+                                               any(p["has_answer"] for p in row["passages"])))
 
     with open(out_path, "a", encoding="utf-8") as f:
         for r in records:
