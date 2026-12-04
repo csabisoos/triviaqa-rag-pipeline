@@ -95,3 +95,23 @@ Generation speed (`batch_size=16`, T4), s/question:
 |---|---|---|
 | qwen2.5-1.5b | 0.055 | 0.055 |
 | qwen3-4b | 0.140 | 0.148 |
+
+## 2026-12-04 – BM25 Recall@k, answer-in-docs ceiling, oracle passages
+
+- **Source notebook:** `notebooks/06_recall_oracle.ipynb` (commit `442d2c5`)
+- **Environment:** Colab CPU runtime.
+- has_answer is read from the chunks files (official scorer normalisation, whole-word match), not recomputed.
+- Recall@k: % of questions with a has_answer passage among the top-k BM25 ids. The denominator is all questions; an empty ranking is a miss.
+- Ceiling: % of questions with any has_answer passage.
+
+From `results/retrieval_bm25.json` (1 decimal):
+
+| Split | R@1 | R@3 | R@5 | R@10 | R@20 | R@50 | Ceiling |
+|---|---|---|---|---|---|---|---|
+| test (297) | 66.7 | 83.8 | 91.9 | 96.0 | 99.0 | 99.7 | 100.0 |
+| val (7900) | 55.4 | 73.1 | 80.3 | 88.0 | 93.1 | 97.0 | 99.2 |
+
+- Oracle ranking: the has_answer passages, those in the BM25 top-50 first (BM25 order), then the rest in passage order.
+- Empty oracle lists: test 0, val 61 (questions without any has_answer passage; they fall back to the closed-book prompt).
+- All integrity asserts passed (recall monotone in k, R@50 ≤ ceiling, ceiling = chunk answer_rate, empty-oracle count, every test oracle id is a has_answer passage).
+- Note: recall is high because retrieval is per question (only the question's own Wikipedia pages), not open-corpus. Test is easier than val here too (R@1 66.7 vs 55.4), as in the closed-book EM.
