@@ -6,16 +6,19 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from generate import SYSTEM_PROMPT, build_messages, postprocess, run  # noqa: E402
+from generate import FEW_SHOT, SYSTEM_PROMPT, build_messages, postprocess, run  # noqa: E402
 
 
 def test_build_messages():
     cb = build_messages("Who?")
-    assert cb == [{"role": "system", "content": SYSTEM_PROMPT},
-                  {"role": "user", "content": "Question: Who?\nAnswer:"}]
+    assert cb[0] == {"role": "system", "content": SYSTEM_PROMPT}
+    assert len(cb) == 2 + 2 * len(FEW_SHOT)
+    assert [m["role"] for m in cb[1:-1]] == ["user", "assistant"] * len(FEW_SHOT)
+    assert cb[1]["content"] == f"Question: {FEW_SHOT[0][0]}\nAnswer:" and cb[2]["content"] == FEW_SHOT[0][1]
+    assert cb[-1] == {"role": "user", "content": "Question: Who?\nAnswer:"}
     rag = build_messages("Who?", ["p1", "p2"])
-    assert rag[0] == cb[0]
-    assert rag[1]["content"] == "Context:\np1\n\np2\n\nQuestion: Who?\nAnswer:"
+    assert rag[:-1] == cb[:-1]  # same system prompt and few-shot turns in every condition
+    assert rag[-1]["content"] == "Context:\np1\n\np2\n\nQuestion: Who?\nAnswer:"
     assert build_messages("Who?", []) == cb
 
 
@@ -30,8 +33,8 @@ def test_run_resume():
     calls = []
 
     def fake_gen(msgs):
-        calls.append([m[1]["content"] for m in msgs])
-        return [m[1]["content"].split("Question: ")[1].split("\n")[0] + "-ans" for m in msgs]
+        calls.append([m[-1]["content"] for m in msgs])
+        return [m[-1]["content"].split("Question: ")[1].split("\n")[0] + "-ans" for m in msgs]
 
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "preds.json")

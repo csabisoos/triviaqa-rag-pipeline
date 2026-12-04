@@ -4,16 +4,28 @@ import os
 import time
 
 MODELS = ("Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3-4B-Instruct-2507")
-SYSTEM_PROMPT = "Answer the question with a short phrase. Output only the answer."
+PROMPT_VERSION = "v2"  # bump on any prompt change; put it in output file names so resume never mixes prompts
+SYSTEM_PROMPT = ("Answer the question with a short phrase, usually a name, place, number or date. "
+                 "Output only the answer: no full sentence, do not repeat the question, no explanation.")
+# Few-shot turns shown before every question, identical in closed-book, RAG and oracle runs.
+# Generic facts, chosen by hand, not taken from the TriviaQA val/test splits.
+FEW_SHOT = [
+    ("Which planet is known as the Red Planet?", "Mars"),
+    ("Who wrote the play Hamlet?", "William Shakespeare"),
+    ("In which year did the Berlin Wall fall?", "1989"),
+]
 
 
 def build_messages(question, passages=None):
     """Chat messages in the one prompt format shared by closed-book, RAG and oracle runs."""
+    msgs = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for q, a in FEW_SHOT:
+        msgs += [{"role": "user", "content": f"Question: {q}\nAnswer:"}, {"role": "assistant", "content": a}]
     if passages:
         user = "Context:\n" + "\n\n".join(passages) + f"\n\nQuestion: {question}\nAnswer:"
     else:
         user = f"Question: {question}\nAnswer:"
-    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+    return msgs + [{"role": "user", "content": user}]
 
 
 def postprocess(text):
