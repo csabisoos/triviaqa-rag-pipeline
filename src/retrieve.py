@@ -1,5 +1,6 @@
 """Retrieval: BM25 first stage (bm25s), one index per question over its own passages."""
 import json
+import logging
 import time
 
 import bm25s
@@ -8,6 +9,9 @@ try:
     from . import data
 except ImportError:  # src/ itself on sys.path (tests)
     import data
+
+# bm25s logs every index build at DEBUG; we build one per question, so keep it quiet.
+logging.getLogger("bm25s").setLevel(logging.WARNING)
 
 
 def bm25_rank(question, passage_texts, k=50):
