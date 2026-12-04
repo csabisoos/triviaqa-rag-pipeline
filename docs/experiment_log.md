@@ -56,3 +56,42 @@ Prompt v2:
 - The ceiling is over all passages of the question, not top-k.
 - 4 val questions have an empty BM25 list (no query token in their passages); they count as misses in Recall@k.
 - All integrity asserts passed (row counts, unique qids, ids in range, scores descending).
+
+## 2026-12-04 – Prompt freeze
+
+- **Source notebook:** `notebooks/05_rag_smoke.ipynb`
+- **Environment:** Colab Tesla T4, transformers 5.24.0.
+- Smoke test: first 20 val questions, both models, closed-book and RAG with BM25 top-3.
+- PASS rule per model: at most 1/20 answers longer than 5 words, in both CB and RAG.
+
+| Version | Change | Qwen2.5-1.5B CB/RAG long answers | Qwen3-4B CB/RAG long answers | Result |
+|---|---|---|---|---|
+| v2 | short-answer instruction + 3 few-shot examples | 0/0 | 1/2 | FAIL (4B refused: "None of the provided text mentions...") |
+| v3 | + "if the context lacks the answer, answer from your own knowledge" | 0/0 | 2/1 | FAIL (4B full sentences on "How" questions) |
+| v4 | + "at most five words" + 2 "How" few-shot examples | 0/0 | 0/1 | PASS |
+
+- Final prompt: v4, used unchanged for every condition (CB, RAG-BM25, RAG-rerank, oracle).
+- Note: 4B still refused once with RAG under v4 (tc_23, "...is not mentioned in the text"); scored 0 by EM.
+
+## 2026-12-04 – Closed-book results, prompt v4
+
+- **Source notebook:** `notebooks/04_closed_book.ipynb` (commit `cfb4b16`)
+- **Environment:** Colab Tesla T4, transformers 5.24.0, float16, greedy, `batch_size=16`, `max_new_tokens=32`.
+
+From `results/cb_v4.json`:
+
+| Model | Split | n | EM | F1 |
+|---|---|---|---|---|
+| qwen2.5-1.5b | val1000 | 1000 | 24.60 | 28.81 |
+| qwen2.5-1.5b | test | 297 | 36.70 | 42.97 |
+| qwen3-4b | val1000 | 1000 | 35.30 | 40.70 |
+| qwen3-4b | test | 297 | 48.82 | 56.41 |
+
+- On test, em_f1 matched the official scorer CLI to 2 decimals for both models.
+
+Generation speed (`batch_size=16`, T4), s/question:
+
+| Model | val1000 | test |
+|---|---|---|
+| qwen2.5-1.5b | 0.055 | 0.055 |
+| qwen3-4b | 0.140 | 0.148 |
