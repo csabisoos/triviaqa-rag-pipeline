@@ -115,3 +115,23 @@ From `results/retrieval_bm25.json` (1 decimal):
 - Empty oracle lists: test 0, val 61 (questions without any has_answer passage; they fall back to the closed-book prompt).
 - All integrity asserts passed (recall monotone in k, R@50 ≤ ceiling, ceiling = chunk answer_rate, empty-oracle count, every test oracle id is a has_answer passage).
 - Note: recall is high because retrieval is per question (only the question's own Wikipedia pages), not open-corpus. Test is easier than val here too (R@1 66.7 vs 55.4), as in the closed-book EM.
+
+## 2026-12-04 – Tuning k
+
+- **Source notebook:** `notebooks/06_tune_k.ipynb` (commit `13669ca`)
+- **Environment:** Colab Tesla T4, `batch_size=16`.
+- Qwen/Qwen2.5-1.5B-Instruct, VAL-1000, RAG with BM25 top-k, prompt v4.
+
+From `results/k_tuning_v4.json`:
+
+| k | EM | F1 | s/question | >5 words | Refusals |
+|---|---|---|---|---|---|
+| 0 (closed-book) | 24.60 | 28.81 | – | 15 | 0 |
+| 1 | 43.10 | 49.63 | 0.081 | 9 | 0 |
+| 3 | 50.70 | 57.69 | 0.151 | 18 | 0 |
+| 5 | 53.40 | 60.33 | 0.216 | 15 | 0 |
+
+- Rule: highest EM; a smaller k wins only if it is within 0.5 EM points. Chosen k = 5, used for every RAG and oracle run.
+- EM still rises at k = 5 (edge of the tested range 1/3/5); larger k was not tested.
+- Refusals are counted with a keyword filter ("not mentioned", "not provided", "does not contain", "cannot be", "no information", "context"), so the count is approximate.
+- Val vs test gap check: the official CLI matches em_f1 on VAL-1000 (EM 24.60, F1 28.81). In 20 random closed-book misses, none was a correct answer rejected by the scorer; all were genuine errors. The val/test gap is therefore not a scoring artefact; the verified test questions appear easier (BM25 R@1 is also higher: 66.7 vs 55.4).

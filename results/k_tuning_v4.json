@@ -1,0 +1,39 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "split": "val1000",
+  "chosen_k": 5,
+  "rows": [
+    {
+      "k": 0,
+      "exact_match": 24.6,
+      "f1": 28.812936507936502,
+      "sec_per_question": null,
+      "long": 15,
+      "refusals": 0
+    },
+    {
+      "k": 1,
+      "exact_match": 43.1,
+      "f1": 49.62880952380956,
+      "sec_per_question": 0.08091085863113404,
+      "long": 9,
+      "refusals": 0
+    },
+    {
+      "k": 3,
+      "exact_match": 50.7,
+      "f1": 57.686069486069506,
+      "sec_per_question": 0.1514881761074066,
+      "long": 18,
+      "refusals": 0
+    },
+    {
+      "k": 5,
+      "exact_match": 53.4,
+      "f1": 60.332801642801655,
+      "sec_per_question": 0.21624217653274536,
+      "long": 15,
+      "refusals": 0
+    }
+  ]
+}
