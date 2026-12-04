@@ -1,0 +1,58 @@
+# Experiment log
+
+This is an append-only log of measured facts and design decisions that the ACL report cites.
+Each entry records the date, the source notebook, the numbers and the decisions; entries are added at the end and not rewritten.
+
+## 2026-12-04 – Data splits
+
+- **Source notebook:** `notebooks/01_data.ipynb`
+- **Environment:** Colab
+
+| Item | Value |
+|---|---|
+| Raw archive | TriviaQA RC v1.0 `triviaqa-rc.tar.gz`, 2.48 GB downloaded |
+| test | `verified-wikipedia-dev.json` (VerifiedEval = True): 318 Data items, 297 after filtering `QuestionPartOfVerifiedEval` |
+| val | first 7900 questions of `wikipedia-train.json` |
+| train_rest | 53,988 (unused) |
+| `evidence/wikipedia` on Colab local disk | 1.3 GB unpacked |
+| Evidence files referenced by val + test, copied to Drive | 9116 files, 204 MB, 0 missing |
+
+- The 297 test questions match Joshi et al. 2017, Table 6.
+
+## 2026-12-04 – Generation speed and prompt v1 → v2
+
+- **Source notebook:** `notebooks/02_generation.ipynb`
+- **Environment:** Colab Tesla T4, transformers 5.24.0, float16, greedy (`do_sample=False`), `repetition_penalty=1.0`, `batch_size=8`, `max_new_tokens=32`. Closed-book, 20 val questions.
+
+Prompt v2:
+
+| Model | s/question | Peak GPU memory |
+|---|---|---|
+| Qwen/Qwen2.5-1.5B-Instruct | 0.077 | 2.99 GB |
+| Qwen/Qwen3-4B-Instruct-2507 | 0.131 | 7.75 GB |
+
+- Prompt v1 (0.143 / 0.141 s/question): models often answered in full sentences, which hurts EM.
+- Prompt v2 (stricter short-answer instruction): short answers for 20/20 (1.5B) and 19/20 (4B).
+- Decision: the prompt is frozen only after the first RAG smoke test (20 val questions, both models), because models tend to answer longer with context. If it changes, closed-book is rerun.
+- Decision: after freezing, the same prompt is used for every condition (CB, RAG-BM25, RAG-rerank, oracle).
+- Resume check passed (rerun skipped all 20 qids).
+
+## 2026-12-05 – Chunking and BM25
+
+- **Source notebook:** `notebooks/03_retrieval.ipynb` (commit `c8d5a9f`)
+- **Environment:** Colab CPU runtime, bm25s 0.3.17.
+- Chunking: 100-word windows, 50-word stride, only the question's own Wikipedia documents.
+- has_answer: a gold alias occurs as whole words after the official scorer's normalisation.
+- BM25: one index per question, English stopwords, no stemmer, top-50.
+
+| | TEST (297) | VAL (7900) |
+|---|---|---|
+| Passages total | 55,082 | 1,275,427 |
+| Passages per question: mean / median / min / max | 185.5 / 155 / 1 / 654 | 161.4 / 122 / 1 / 1744 |
+| Questions with ≥1 has_answer passage (answer-in-docs ceiling, preliminary) | 100.0% | 99.2% |
+| BM25 time | 23 s (78.5 ms/question) | 334 s (42.3 ms/question) |
+| Chunking time / chunk file size | 198 s / 0.04 GB | 3236 s / 0.89 GB |
+
+- The ceiling is over all passages of the question, not top-k.
+- 4 val questions have an empty BM25 list (no query token in their passages); they count as misses in Recall@k.
+- All integrity asserts passed (row counts, unique qids, ids in range, scores descending).

@@ -13,6 +13,7 @@ A retrieval-augmented QA pipeline on TriviaQA: a BM25 retriever with a cross-enc
 - `notebooks/` – Colab notebooks that run the pipeline.
 - `third_party/` – external code, e.g. the official TriviaQA scorer.
 - `results/` – predictions and metrics.
+- `docs/experiment_log.md` – measured numbers and design decisions cited in the report.
 
 ## How to run
 
