@@ -4,8 +4,8 @@ import os
 import time
 
 MODELS = ("Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3-4B-Instruct-2507")
-PROMPT_VERSION = "v3"  # bump on any prompt change; put it in output file names so resume never mixes prompts
-SYSTEM_PROMPT = ("Answer the question with a short phrase, usually a name, place, number or date. "
+PROMPT_VERSION = "v4"  # bump on any prompt change; put it in output file names so resume never mixes prompts
+SYSTEM_PROMPT = ("Answer the question with a short phrase of at most five words, usually a name, place, number or date. "
                  "Output only the answer: no full sentence, do not repeat the question, no explanation. "
                  "If a context is given but does not contain the answer, answer from your own knowledge; "
                  "never say that the answer is unknown or cannot be found.")
@@ -15,6 +15,8 @@ FEW_SHOT = [
     ("Which planet is known as the Red Planet?", "Mars"),
     ("Who wrote the play Hamlet?", "William Shakespeare"),
     ("In which year did the Berlin Wall fall?", "1989"),
+    ("How did Princess Diana die?", "Car crash"),
+    ("How is Stefani Germanotta better known?", "Lady Gaga"),
 ]
 
 
