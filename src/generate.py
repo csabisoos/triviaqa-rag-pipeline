@@ -1,1 +1,89 @@
 """Answer generation with LLMs, with checkpointing for resumable runs."""
+import json
+import os
+import time
+
+MODELS = ("Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3-4B-Instruct-2507")
+SYSTEM_PROMPT = "Answer the question with a short phrase. Output only the answer."
+
+
+def build_messages(question, passages=None):
+    """Chat messages in the one prompt format shared by closed-book, RAG and oracle runs."""
+    if passages:
+        user = "Context:\n" + "\n\n".join(passages) + f"\n\nQuestion: {question}\nAnswer:"
+    else:
+        user = f"Question: {question}\nAnswer:"
+    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+
+
+def postprocess(text):
+    """Strip, keep the first non-empty line, drop one trailing period."""
+    line = next((l.strip() for l in text.strip().splitlines() if l.strip()), "")
+    return line[:-1].rstrip() if line.endswith(".") else line
+
+
+def load_model(model_name):
+    """Load a causal LM in fp16 on CUDA (T4 has no bf16) and its tokenizer, set up for left-padded batches."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(model_name, padding_side="left")
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=torch.float16, device_map="cuda")
+    model.eval()
+    # The shipped generation_config samples (temperature 0.7); clear the sampling knobs so greedy
+    # decoding does not warn about them.
+    gc = model.generation_config
+    gc.temperature = gc.top_p = gc.top_k = None
+    return model, tokenizer
+
+
+def generate_batch(model, tokenizer, messages_list, max_new_tokens=32):
+    """Greedy-generate one answer per conversation; decode only the new tokens, then postprocess."""
+    import torch
+
+    texts = [tokenizer.apply_chat_template(m, tokenize=False, add_generation_prompt=True)
+             for m in messages_list]
+    inputs = tokenizer(texts, return_tensors="pt", padding=True).to(model.device)
+    with torch.inference_mode():
+        out = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                             repetition_penalty=1.0, pad_token_id=tokenizer.pad_token_id)
+    new_tokens = out[:, inputs["input_ids"].shape[1]:]
+    return [postprocess(t) for t in tokenizer.batch_decode(new_tokens, skip_special_tokens=True)]
+
+
+def _save_json(obj, path):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def run(records, out_path, gen_fn, contexts=None, batch_size=16, save_every=1):
+    """Answer every record into out_path as {qid: answer} (official scorer format), resuming past runs.
+
+    gen_fn maps a list of message lists to a list of answers (e.g. a partial of generate_batch).
+    contexts optionally maps qid -> list of passages. Saves atomically every save_every batches.
+    """
+    preds = {}
+    if os.path.exists(out_path):
+        with open(out_path, encoding="utf-8") as f:
+            preds = json.load(f)
+    todo = [r for r in records if r["qid"] not in preds]
+    skipped = len(records) - len(todo)
+
+    start = time.time()
+    for b, i in enumerate(range(0, len(todo), batch_size), 1):
+        batch = todo[i:i + batch_size]
+        msgs = [build_messages(r["question"], contexts.get(r["qid"]) if contexts else None) for r in batch]
+        answers = gen_fn(msgs)
+        assert len(answers) == len(batch), f"gen_fn returned {len(answers)} answers for {len(batch)}"
+        preds.update({r["qid"]: a for r, a in zip(batch, answers)})
+        if b % save_every == 0:
+            _save_json(preds, out_path)
+    if todo:
+        _save_json(preds, out_path)
+    seconds = time.time() - start
+    return {"done": len(todo), "skipped": skipped, "seconds": seconds,
+            "sec_per_question": seconds / len(todo) if todo else 0.0}
