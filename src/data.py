@@ -1,7 +1,14 @@
 """Data loading: train/validation/test splits, passage chunking, answer containment checks."""
 import json
 import os
+import statistics
+import sys
 import warnings
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "third_party", "triviaqa"))
+# the official scorer's normalisation, so Recall@k and EM/F1 agree on what "contains the answer" means
+from evaluation.triviaqa_evaluation import get_ground_truths, normalize_answer  # noqa: E402
 
 VAL_SIZE = 7900
 EXPECTED_TEST_SIZE = 297  # Joshi et al. 2017, Table 6 (verified Wikipedia dev)
@@ -64,3 +71,78 @@ def read_jsonl(path):
     """Read a JSONL file into a list of dicts."""
     with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+def chunk_words(text, size=100, stride=50):
+    """Split text (by whitespace) into (start word index, passage) windows; the last may be shorter.
+
+    No window is emitted once a previous one already reaches the end of the text.
+    """
+    words = text.split()
+    chunks = []
+    for start in range(0, len(words), stride):
+        chunks.append((start, " ".join(words[start:start + size])))
+        if start + size >= len(words):
+            break
+    return chunks
+
+
+def ground_truths(answer):
+    """Normalised answer aliases, exactly as the official scorer builds them."""
+    return get_ground_truths(answer)
+
+
+def has_answer(text, truths):
+    """True if some non-empty truth occurs as whole words in the scorer-normalised text."""
+    p = " " + normalize_answer(text) + " "
+    return any(" " + g + " " in p for g in truths if g)
+
+
+def build_passages(record, evidence_dir):
+    """Chunk the record's own documents (doc_files order) into passage dicts with has_answer flags.
+
+    A missing evidence file raises FileNotFoundError (its message contains the file name).
+    """
+    truths = ground_truths(record["answer"])
+    passages = []
+    for name in record["doc_files"]:
+        with open(os.path.join(evidence_dir, name), encoding="utf-8") as f:
+            text = f.read()
+        for start, chunk in chunk_words(text):
+            passages.append({"doc": name, "start": start, "text": chunk,
+                             "has_answer": has_answer(chunk, truths)})
+    return passages
+
+
+def write_chunks(records, evidence_dir, out_path):
+    """Write {"qid", "passages"} JSONL lines for records, resuming an existing out_path.
+
+    Already written qids are skipped; a trailing partial line from an interrupted run is cut off.
+    Returns passage-count and answer-coverage statistics over all records.
+    """
+    seen = {}  # qid -> (n_passages, any has_answer)
+    if os.path.exists(out_path):
+        with open(out_path, "r+b") as f:
+            good_end = 0
+            for line in f:
+                if not line.endswith(b"\n"):
+                    break
+                row = json.loads(line)
+                seen[row["qid"]] = (len(row["passages"]), any(p["has_answer"] for p in row["passages"]))
+                good_end += len(line)
+            f.truncate(good_end)
+
+    with open(out_path, "a", encoding="utf-8") as f:
+        for r in records:
+            if r["qid"] in seen:
+                continue
+            passages = build_passages(r, evidence_dir)
+            f.write(json.dumps({"qid": r["qid"], "passages": passages}, ensure_ascii=False) + "\n")
+            f.flush()
+            seen[r["qid"]] = (len(passages), any(p["has_answer"] for p in passages))
+
+    counts = [seen[r["qid"]][0] for r in records]
+    return {"questions": len(counts), "passages_total": sum(counts),
+            "passages_mean": statistics.mean(counts), "passages_median": statistics.median(counts),
+            "passages_min": min(counts), "passages_max": max(counts),
+            "answer_rate": sum(seen[r["qid"]][1] for r in records) / len(counts)}
