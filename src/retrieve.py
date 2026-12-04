@@ -1,4 +1,4 @@
-"""Retrieval: BM25 first stage (bm25s), one index per question over its own passages."""
+"""Retrieval: BM25 first stage (bm25s), one index per question over its own passages; cross-encoder reranking."""
 import json
 import logging
 import os
@@ -54,6 +54,56 @@ def run_bm25(chunks_path, records, out_path, k=50):
         raise KeyError(f"{len(todo)} qids missing from {chunks_path}, e.g. {next(iter(todo))}")
     return {"questions": written, "skipped": len(records) - written,
             "seconds": time.time() - start}
+
+
+def load_cross_encoder(model_name="cross-encoder/ms-marco-MiniLM-L6-v2"):
+    """sentence_transformers CrossEncoder; device=None picks the GPU when one is available."""
+    from sentence_transformers import CrossEncoder  # imported here so BM25-only use needs no torch
+
+    return CrossEncoder(model_name)
+
+
+def rerank(ce, question, passage_texts, ids, batch_size=64):
+    """Score (question, passage_texts[i]) for i in ids with ce; return (ids, scores) by descending score.
+
+    passage_texts is the qid's full passage list, ids index it. Ties keep the input order; [] stays [].
+    """
+    if not ids:
+        return [], []
+    scores = ce.predict([(question, passage_texts[i]) for i in ids], batch_size=batch_size,
+                        show_progress_bar=False)
+    ranked = sorted(zip(ids, (float(s) for s in scores)), key=lambda p: -p[1])
+    return [i for i, _ in ranked], [s for _, s in ranked]
+
+
+def run_rerank(ce, chunks_path, bm25_path, records, out_path, batch_size=64):
+    """Rerank each record's BM25 ids with ce; write {"qid", "ids", "scores"} JSONL in bm25 file order.
+
+    Chunks are streamed, the bm25 file is loaded into a dict. Resumable like run_bm25.
+    Returns {"questions": n written now, "skipped": n already done,
+    "seconds": time spent in rerank (cross-encoder scoring) only}.
+    """
+    done = data.resume_jsonl(out_path, lambda row: True)
+    todo = {r["qid"]: r["question"] for r in records if r["qid"] not in done}
+    with open(bm25_path, encoding="utf-8") as f:
+        bm25 = {row["qid"]: row["ids"] for row in map(json.loads, f)}
+    written, seconds = 0, 0.0
+    # run_bm25 wrote the bm25 file in chunks order, so streaming chunks keeps the bm25 order
+    with open(chunks_path, encoding="utf-8") as fin, open(out_path, "a", encoding="utf-8") as fout:
+        for line in fin:
+            row = json.loads(line)
+            if row["qid"] not in todo:
+                continue
+            t = time.time()
+            ids, scores = rerank(ce, todo.pop(row["qid"]), [p["text"] for p in row["passages"]],
+                                 bm25[row["qid"]], batch_size)
+            seconds += time.time() - t
+            fout.write(json.dumps({"qid": row["qid"], "ids": ids, "scores": scores}) + "\n")
+            fout.flush()
+            written += 1
+    if todo:
+        raise KeyError(f"{len(todo)} qids missing from {chunks_path}, e.g. {next(iter(todo))}")
+    return {"questions": written, "skipped": len(records) - written, "seconds": seconds}
 
 
 def retrieval_hits(chunks_path, ranking_path):

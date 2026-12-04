@@ -96,9 +96,65 @@ def test_write_oracle():
         assert not os.path.exists(out + ".tmp")
 
 
+class FakeCE:
+    """Stands in for CrossEncoder: score = passage length; records every predict call's pairs."""
+
+    def __init__(self):
+        self.calls = []
+
+    def predict(self, pairs, batch_size=32, show_progress_bar=None):
+        self.calls.append(pairs)
+        return [float(len(p)) for _, p in pairs]
+
+
+def test_rerank():
+    ce = FakeCE()
+    texts = ["aaa", "a", "aaaaa", "aa"]
+    ids, scores = retrieve.rerank(ce, "q", texts, [1, 3, 0, 2])
+    assert ids == [2, 0, 3, 1] and scores == [5.0, 3.0, 2.0, 1.0]
+    assert all(q == "q" for q, _ in ce.calls[0])
+    ids, _ = retrieve.rerank(ce, "q", texts, [3, 1])  # only the given ids, no new passage
+    assert ids == [3, 1]
+    assert retrieve.rerank(ce, "q", texts, []) == ([], []) and len(ce.calls) == 2
+
+
+def test_run_rerank_resume():
+    with tempfile.TemporaryDirectory() as tmp:
+        chunks, bm25 = _mini_files(tmp)
+        # passage i has length i+1, so the reranked order is descending id
+        with open(chunks, encoding="utf-8") as f:
+            rows = [json.loads(line) for line in f]
+        with open(chunks, "w", encoding="utf-8") as f:
+            for row in rows:
+                for i, p in enumerate(row["passages"]):
+                    p["text"] = "x" * (i + 1)
+                f.write(json.dumps(row) + "\n")
+        recs = [{"qid": r["qid"], "question": "?"} for r in rows]
+        out = os.path.join(tmp, "rerank.jsonl")
+
+        stats = retrieve.run_rerank(FakeCE(), chunks, bm25, recs[:2], out)
+        assert stats["questions"] == 2 and stats["skipped"] == 0 and stats["seconds"] >= 0
+        with open(out, "a", encoding="utf-8") as f:
+            f.write('{"qid": "q3", "id')  # interrupted run
+
+        ce = FakeCE()
+        stats = retrieve.run_rerank(ce, chunks, bm25, recs, out)
+        assert stats["questions"] == 3 and stats["skipped"] == 2
+        assert len(ce.calls) == 2  # q3, q5; q4's empty list needs no predict call
+        got = {r["qid"]: r["ids"] for r in read_jsonl(out)}
+        assert list(got) == ["q1", "q2", "q3", "q4", "q5"]
+        with open(bm25, encoding="utf-8") as f:
+            for row in map(json.loads, f):
+                assert sorted(got[row["qid"]]) == sorted(row["ids"])
+                assert got[row["qid"]] == sorted(row["ids"], reverse=True)
+        assert got["q4"] == []
+
+
 if __name__ == "__main__":
     test_bm25_rank()
     test_run_bm25_resume()
     test_retrieval_hits_and_recall()
     test_write_oracle()
+    test_rerank()
+    test_run_rerank_resume()
     print("OK")
