@@ -50,7 +50,55 @@ def test_run_bm25_resume():
         assert [r["qid"] for r in rows] == ["q0", "q1", "q2"] and all(r["ids"][0] == 1 for r in rows)
 
 
+def _mini_files(tmp):
+    """q1: hit at rank 1; q2: first hit at rank 3; q3: answer only outside the ranking; q4: empty ranking,
+    answer exists; q5: no answer at all."""
+    flags = {"q1": [1, 0, 1, 0], "q2": [0, 1, 0, 0, 1], "q3": [0, 0, 1], "q4": [1, 0], "q5": [0, 0]}
+    ranks = {"q1": [0, 1, 2], "q2": [3, 0, 4, 1], "q3": [1, 0], "q4": [], "q5": [1, 0]}
+    chunks, bm25 = os.path.join(tmp, "chunks.jsonl"), os.path.join(tmp, "bm25.jsonl")
+    with open(chunks, "w", encoding="utf-8") as fc, open(bm25, "w", encoding="utf-8") as fb:
+        for qid, fl in flags.items():
+            fc.write(json.dumps({"qid": qid, "passages": [{"text": "x", "has_answer": bool(b)} for b in fl]}) + "\n")
+            fb.write(json.dumps({"qid": qid, "ids": ranks[qid], "scores": [1.0] * len(ranks[qid])}) + "\n")
+    return chunks, bm25
+
+
+def test_retrieval_hits_and_recall():
+    with tempfile.TemporaryDirectory() as tmp:
+        chunks, bm25 = _mini_files(tmp)
+        hits = retrieve.retrieval_hits(chunks, bm25)
+        assert {q: h["first_hit"] for q, h in hits.items()} == {"q1": 1, "q2": 3, "q3": None, "q4": None, "q5": None}
+        assert [h["any_answer"] for h in hits.values()] == [True, True, True, True, False]
+
+        r = retrieve.recall_at_k(hits, ks=(1, 2, 3, 50))
+        assert r == {"recall@1": 20.0, "recall@2": 20.0, "recall@3": 40.0, "recall@50": 40.0,
+                     "ceiling": 80.0, "n": 5}
+        assert set(retrieve.recall_at_k(hits)) == {f"recall@{k}" for k in (1, 3, 5, 10, 20, 50)} | {"ceiling", "n"}
+
+        with open(bm25, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"qid": "q9", "ids": []}) + "\n")
+        try:
+            retrieve.retrieval_hits(chunks, bm25)
+            assert False, "expected KeyError"
+        except KeyError:
+            pass
+
+
+def test_write_oracle():
+    with tempfile.TemporaryDirectory() as tmp:
+        chunks, bm25 = _mini_files(tmp)
+        out = os.path.join(tmp, "oracle.jsonl")
+        assert retrieve.write_oracle(chunks, bm25, out) == {"questions": 5, "empty": 1}
+        rows = read_jsonl(out)
+        assert [r["qid"] for r in rows] == ["q1", "q2", "q3", "q4", "q5"]
+        # q2: BM25 order [3, 0, 4, 1] -> 4 before 1 although 1 < 4 in passage order
+        assert [r["ids"] for r in rows] == [[0, 2], [4, 1], [2], [0], []]
+        assert not os.path.exists(out + ".tmp")
+
+
 if __name__ == "__main__":
     test_bm25_rank()
     test_run_bm25_resume()
+    test_retrieval_hits_and_recall()
+    test_write_oracle()
     print("OK")

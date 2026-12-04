@@ -1,6 +1,7 @@
 """Retrieval: BM25 first stage (bm25s), one index per question over its own passages."""
 import json
 import logging
+import os
 import time
 
 import bm25s
@@ -53,3 +54,59 @@ def run_bm25(chunks_path, records, out_path, k=50):
         raise KeyError(f"{len(todo)} qids missing from {chunks_path}, e.g. {next(iter(todo))}")
     return {"questions": written, "skipped": len(records) - written,
             "seconds": time.time() - start}
+
+
+def retrieval_hits(chunks_path, ranking_path):
+    """Return qid -> {"first_hit": 1-based rank of the first has_answer passage or None, "any_answer"}.
+
+    Works with any {"qid", "ids", ...} ranking file; has_answer is read from the chunks file (streamed).
+    A ranking qid missing from the chunks file raises KeyError.
+    """
+    with open(ranking_path, encoding="utf-8") as f:
+        todo = {row["qid"]: row["ids"] for row in map(json.loads, f)}
+    hits = {}
+    with open(chunks_path, encoding="utf-8") as f:
+        for line in f:
+            row = json.loads(line)
+            if row["qid"] not in todo:
+                continue
+            flags = [p["has_answer"] for p in row["passages"]]
+            ids = todo.pop(row["qid"])
+            hits[row["qid"]] = {"first_hit": next((r for r, i in enumerate(ids, 1) if flags[i]), None),
+                                "any_answer": any(flags)}
+    if todo:
+        raise KeyError(f"{len(todo)} qids missing from {chunks_path}, e.g. {next(iter(todo))}")
+    return hits
+
+
+def recall_at_k(hits, ks=(1, 3, 5, 10, 20, 50)):
+    """Recall@k and the answer-in-docs ceiling (percent of all questions in hits), plus n."""
+    n = len(hits)
+    out = {f"recall@{k}": 100 * sum(h["first_hit"] is not None and h["first_hit"] <= k
+                                    for h in hits.values()) / n for k in ks}
+    out["ceiling"] = 100 * sum(h["any_answer"] for h in hits.values()) / n
+    out["n"] = n
+    return out
+
+
+def write_oracle(chunks_path, bm25_path, out_path):
+    """Write {"qid", "ids"} JSONL in chunks order: has_answer passages, BM25-ranked ones first (BM25 order),
+    then the rest in passage order; [] if none. Written to a temp file, then renamed.
+    Returns {"questions": n, "empty": n with an empty list}.
+    """
+    with open(bm25_path, encoding="utf-8") as f:
+        bm25 = {row["qid"]: row["ids"] for row in map(json.loads, f)}
+    n = empty = 0
+    tmp = out_path + ".tmp"
+    with open(chunks_path, encoding="utf-8") as fin, open(tmp, "w", encoding="utf-8") as fout:
+        for line in fin:
+            row = json.loads(line)
+            # lists are short (<= a few hundred), so list membership is fine
+            answer = [i for i, p in enumerate(row["passages"]) if p["has_answer"]]
+            first = [i for i in bm25[row["qid"]] if i in answer]
+            ids = first + [i for i in answer if i not in first]
+            fout.write(json.dumps({"qid": row["qid"], "ids": ids}) + "\n")
+            n += 1
+            empty += not ids
+    os.replace(tmp, out_path)
+    return {"questions": n, "empty": empty}
