@@ -6,7 +6,7 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from generate import FEW_SHOT, SYSTEM_PROMPT, build_messages, postprocess, run  # noqa: E402
+from generate import FEW_SHOT, SYSTEM_PROMPT, build_messages, load_contexts, postprocess, run  # noqa: E402
 
 
 def test_build_messages():
@@ -49,9 +49,32 @@ def test_run_resume():
         assert not os.path.exists(out + ".tmp")
 
 
+def test_load_contexts():
+    with tempfile.TemporaryDirectory() as tmp:
+        chunks, ranking = os.path.join(tmp, "chunks.jsonl"), os.path.join(tmp, "rank.jsonl")
+        with open(chunks, "w") as fc, open(ranking, "w") as fr:
+            for q, n, ids in (("q1", 4, [2, 0, 3, 1]), ("q2", 2, []), ("q3", 3, [1])):
+                fc.write(json.dumps({"qid": q, "passages": [{"text": f"{q}p{i}"} for i in range(n)]}) + "\n")
+                fr.write(json.dumps({"qid": q, "ids": ids, "scores": [0.0] * len(ids)}) + "\n")
+        ctx = load_contexts(chunks, ranking, ["q1", "q2"], k=3)
+        assert ctx == {"q1": ["q1p2", "q1p0", "q1p3"], "q2": []}  # ranking order, cut at k; q3 not requested
+        assert load_contexts(chunks, ranking, ["q1"], k=1) == {"q1": ["q1p2"]}
+        for path in (chunks, ranking):  # missing from either file
+            other = os.path.join(tmp, "short.jsonl")
+            with open(path) as f, open(other, "w") as g:
+                g.write(f.readline())
+            args = (other, ranking) if path == chunks else (chunks, other)
+            try:
+                load_contexts(*args, ["q1", "q3"], k=2)
+                assert False, "expected KeyError"
+            except KeyError as e:
+                assert "q3" in str(e)
+
+
 if __name__ == "__main__":
     test_build_messages()
     test_postprocess()
     test_run_resume()
+    test_load_contexts()
     assert "torch" not in sys.modules
     print("OK")

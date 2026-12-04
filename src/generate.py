@@ -76,6 +76,35 @@ def _save_json(obj, path):
     os.replace(tmp, path)
 
 
+def _rows_for(path, qids):
+    """qid -> row for the wanted qids only; reads line by line and stops once all are found."""
+    rows = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            row = json.loads(line)
+            if row["qid"] in qids:
+                rows[row["qid"]] = row
+                if len(rows) == len(qids):
+                    break
+    missing = [q for q in qids if q not in rows]
+    if missing:
+        raise KeyError(f"{len(missing)} qids missing from {path}, e.g. {missing[0]}")
+    return rows
+
+
+def load_contexts(chunks_path, ranking_path, qids, k):
+    """qid -> texts of the first k ranked passages, in ranking order, for the requested qids only.
+
+    ranking_path is any {"qid", "ids", ...} JSONL (BM25, oracle, rerank); ids index the qid's chunks passages.
+    A requested qid missing from either file raises KeyError. Empty ids give an empty list, for which
+    run() uses the closed-book prompt.
+    """
+    qids = set(qids)
+    ranking = _rows_for(ranking_path, qids)
+    chunks = _rows_for(chunks_path, qids)
+    return {q: [chunks[q]["passages"][i]["text"] for i in ranking[q]["ids"][:k]] for q in qids}
+
+
 def run(records, out_path, gen_fn, contexts=None, batch_size=16, save_every=1):
     """Answer every record into out_path as {qid: answer} (official scorer format), resuming past runs.
 
