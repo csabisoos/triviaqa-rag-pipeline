@@ -4,9 +4,11 @@ import os
 import time
 
 MODELS = ("Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen3-4B-Instruct-2507")
-PROMPT_VERSION = "v2"  # bump on any prompt change; put it in output file names so resume never mixes prompts
+PROMPT_VERSION = "v3"  # bump on any prompt change; put it in output file names so resume never mixes prompts
 SYSTEM_PROMPT = ("Answer the question with a short phrase, usually a name, place, number or date. "
-                 "Output only the answer: no full sentence, do not repeat the question, no explanation.")
+                 "Output only the answer: no full sentence, do not repeat the question, no explanation. "
+                 "If a context is given but does not contain the answer, answer from your own knowledge; "
+                 "never say that the answer is unknown or cannot be found.")
 # Few-shot turns shown before every question, identical in closed-book, RAG and oracle runs.
 # Generic facts, chosen by hand, not taken from the TriviaQA val/test splits.
 FEW_SHOT = [
