@@ -135,3 +135,22 @@ From `results/k_tuning_v4.json`:
 - EM still rises at k = 5 (edge of the tested range 1/3/5); larger k was not tested.
 - Refusals are counted with a keyword filter ("not mentioned", "not provided", "does not contain", "cannot be", "no information", "context"), so the count is approximate.
 - Val vs test gap check: the official CLI matches em_f1 on VAL-1000 (EM 24.60, F1 28.81). In 20 random closed-book misses, none was a correct answer rejected by the scorer; all were genuine errors. The val/test gap is therefore not a scoring artefact; the verified test questions appear easier (BM25 R@1 is also higher: 66.7 vs 55.4).
+
+## 2026-12-05 – Cross-encoder reranking
+
+- **Source notebook:** `notebooks/07_rerank.ipynb` (commit `1cd144a`)
+- **Environment:** Colab Tesla T4, sentence-transformers 5.7.0.
+- Model: `cross-encoder/ms-marco-MiniLM-L6-v2`. Pairs (question, passage); only the BM25 top-50 ids are rescored, so Recall@50 and the ceiling cannot change.
+
+From `results/retrieval_bm25.json` and `results/retrieval_rerank.json` (1 decimal):
+
+| Split | Method | R@1 | R@3 | R@5 | R@10 | R@20 | R@50 | Ceiling |
+|---|---|---|---|---|---|---|---|---|
+| test | BM25 | 66.7 | 83.8 | 91.9 | 96.0 | 99.0 | 99.7 | 100.0 |
+| test | BM25+rerank | 81.5 | 91.6 | 96.0 | 98.0 | 99.0 | 99.7 | 100.0 |
+| val | BM25 | 55.4 | 73.1 | 80.3 | 88.0 | 93.1 | 97.0 | 99.2 |
+| val | BM25+rerank | 73.3 | 85.3 | 89.1 | 92.6 | 94.9 | 97.0 | 99.2 |
+
+- At the chosen k = 5: test 91.9 -> 96.0, val 80.3 -> 89.1. R@1 gains: +14.8 (test), +17.9 (val).
+- Cost: rerank 103.6 ms/question (test), 98.8 ms/question (val), cross-encoder scoring only, T4 GPU. BM25: 78.5 / 42.3 ms/question on CPU, including the per-question index build. Different hardware, so not a direct ratio.
+- All integrity asserts passed (row counts, qid order, unchanged id set per question, descending scores, R@50 and ceiling equal to BM25). A rerun resumed all questions without recomputing (resume check).
