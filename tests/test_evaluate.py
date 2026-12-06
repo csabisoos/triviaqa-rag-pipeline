@@ -8,7 +8,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
-from evaluate import em_f1, load_ground_truth, official_cli, per_question  # noqa: E402
+from evaluate import bootstrap_ci, em_f1, load_ground_truth, official_cli, paired_bootstrap, per_question  # noqa: E402
 
 SAMPLES = os.path.join(ROOT, "third_party", "triviaqa", "samples")
 
@@ -73,7 +73,30 @@ def test_mini_wikipedia():
         _mean_matches(pq, res)
 
 
+def test_bootstrap():
+    for v in ([1] * 50, [0] * 50):
+        ci = bootstrap_ci(v)
+        assert ci["low"] == ci["high"] == ci["mean"]
+    vals = [0, 1, 1, 0, 1, 0.5, 0.2] * 10
+    assert bootstrap_ci(vals, seed=3) == bootstrap_ci(vals, seed=3)
+    ci = bootstrap_ci(vals)
+    assert ci["low"] <= ci["mean"] <= ci["high"] and ci["low"] < ci["high"]
+    assert paired_bootstrap(vals, vals[::-1], seed=3) == paired_bootstrap(vals, vals[::-1], seed=3)
+
+    same = paired_bootstrap(vals, vals)
+    assert same["diff"] == 0 and not same["significant"]
+    full = paired_bootstrap([0] * 40, [1] * 40)
+    assert (full["diff"], full["low"], full["high"], full["significant"]) == (100, 100, 100, True)
+    try:
+        paired_bootstrap([0, 1], [0, 1, 1])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("different lengths did not raise")
+
+
 if __name__ == "__main__":
+    test_bootstrap()
     test_official_samples()
     test_mini_wikipedia()
     print("OK")

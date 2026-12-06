@@ -3,6 +3,8 @@ import os
 import subprocess
 import sys
 
+import numpy as np
+
 SCORER_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party", "triviaqa")
 sys.path.insert(0, SCORER_DIR)
 from evaluation.triviaqa_evaluation import (evaluate_triviaqa, exact_match_score, f1_score,  # noqa: E402
@@ -36,6 +38,26 @@ def per_question(predictions, ground_truth, qids=None):
         out[q] = {"em": int(metric_max_over_ground_truths(exact_match_score, predictions[q], truths)),
                   "f1": float(metric_max_over_ground_truths(f1_score, predictions[q], truths))}
     return out
+
+
+def bootstrap_ci(values, n_boot=1000, seed=0, alpha=0.05):
+    """Percentile bootstrap CI of the mean of per-question scores (0/1 EM or 0-1 F1), on a 0-100 scale."""
+    v = np.asarray(values, dtype=float)
+    means = v[np.random.default_rng(seed).integers(0, len(v), (n_boot, len(v)))].mean(axis=1)
+    low, high = np.percentile(means, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return {"mean": 100 * v.mean(), "low": 100 * low, "high": 100 * high}
+
+
+def paired_bootstrap(a, b, n_boot=1000, seed=0, alpha=0.05):
+    """Paired bootstrap of mean(b) - mean(a) (same resampled questions for both), on a 0-100 scale.
+
+    a and b are per-question scores in the same qid order; significant = the CI excludes 0.
+    """
+    if len(a) != len(b):
+        raise ValueError(f"a and b differ in length: {len(a)} vs {len(b)}")
+    ci = bootstrap_ci(np.asarray(b, dtype=float) - np.asarray(a, dtype=float), n_boot, seed, alpha)
+    return {"diff": ci["mean"], "low": ci["low"], "high": ci["high"],
+            "significant": bool(ci["low"] > 0 or ci["high"] < 0)}
 
 
 def official_cli(dataset_path, prediction_path):
