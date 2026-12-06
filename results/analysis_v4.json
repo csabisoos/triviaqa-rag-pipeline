@@ -1,0 +1,182 @@
+{
+  "qwen2.5-1.5b": {
+    "ragbm25": {
+      "val1000": {
+        "table4": {
+          "correct": 493,
+          "generator_error": 232,
+          "parametric": 41,
+          "retrieval_error": 234,
+          "n": 1000
+        },
+        "table5": {
+          "both_right": 204,
+          "helps": 330,
+          "hurts": 42,
+          "both_wrong": 424,
+          "n": 1000
+        }
+      },
+      "test": {
+        "table4": {
+          "correct": 220,
+          "generator_error": 53,
+          "parametric": 5,
+          "retrieval_error": 19,
+          "n": 297
+        },
+        "table5": {
+          "both_right": 95,
+          "helps": 130,
+          "hurts": 14,
+          "both_wrong": 58,
+          "n": 297
+        }
+      }
+    },
+    "ragrerank": {
+      "val1000": {
+        "table4": {
+          "correct": 564,
+          "generator_error": 269,
+          "parametric": 19,
+          "retrieval_error": 148,
+          "n": 1000
+        },
+        "table5": {
+          "both_right": 207,
+          "helps": 376,
+          "hurts": 39,
+          "both_wrong": 378,
+          "n": 1000
+        }
+      },
+      "test": {
+        "table4": {
+          "correct": 233,
+          "generator_error": 52,
+          "parametric": 3,
+          "retrieval_error": 9,
+          "n": 297
+        },
+        "table5": {
+          "both_right": 93,
+          "helps": 143,
+          "hurts": 16,
+          "both_wrong": 45,
+          "n": 297
+        }
+      }
+    },
+    "oracle": {
+      "val1000": {
+        "table5": {
+          "both_right": 220,
+          "helps": 446,
+          "hurts": 26,
+          "both_wrong": 308,
+          "n": 1000
+        }
+      },
+      "test": {
+        "table5": {
+          "both_right": 97,
+          "helps": 153,
+          "hurts": 12,
+          "both_wrong": 35,
+          "n": 297
+        }
+      }
+    }
+  },
+  "qwen3-4b": {
+    "ragbm25": {
+      "val1000": {
+        "table4": {
+          "correct": 531,
+          "generator_error": 194,
+          "parametric": 67,
+          "retrieval_error": 208,
+          "n": 1000
+        },
+        "table5": {
+          "both_right": 307,
+          "helps": 291,
+          "hurts": 46,
+          "both_wrong": 356,
+          "n": 1000
+        }
+      },
+      "test": {
+        "table4": {
+          "correct": 232,
+          "generator_error": 41,
+          "parametric": 12,
+          "retrieval_error": 12,
+          "n": 297
+        },
+        "table5": {
+          "both_right": 132,
+          "helps": 112,
+          "hurts": 13,
+          "both_wrong": 40,
+          "n": 297
+        }
+      }
+    },
+    "ragrerank": {
+      "val1000": {
+        "table4": {
+          "correct": 618,
+          "generator_error": 215,
+          "parametric": 28,
+          "retrieval_error": 139,
+          "n": 1000
+        },
+        "table5": {
+          "both_right": 310,
+          "helps": 336,
+          "hurts": 43,
+          "both_wrong": 311,
+          "n": 1000
+        }
+      },
+      "test": {
+        "table4": {
+          "correct": 248,
+          "generator_error": 37,
+          "parametric": 6,
+          "retrieval_error": 6,
+          "n": 297
+        },
+        "table5": {
+          "both_right": 131,
+          "helps": 123,
+          "hurts": 14,
+          "both_wrong": 29,
+          "n": 297
+        }
+      }
+    },
+    "oracle": {
+      "val1000": {
+        "table5": {
+          "both_right": 325,
+          "helps": 388,
+          "hurts": 28,
+          "both_wrong": 259,
+          "n": 1000
+        }
+      },
+      "test": {
+        "table5": {
+          "both_right": 136,
+          "helps": 128,
+          "hurts": 9,
+          "both_wrong": 24,
+          "n": 297
+        }
+      }
+    }
+  }
+}

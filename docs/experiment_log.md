@@ -179,3 +179,31 @@ Table 2 (EM / F1), from `results/qa_v4.json`:
 - Model gap (4B minus 1.5B, TEST EM) shrinks with better context: 12.1 (CB), 6.4 (BM25), 6.1 (rerank), 4.7 (oracle).
 - Checks: TEST scores match the official scorer CLI for every condition; 1.5B RAG-BM25 VAL-1000 answers are 1000/1000 identical to the k-tuning run (determinism). Long answers (>5 words) stay at or below 3.1%. The keyword refusal heuristic flags a few 4B RAG answers on VAL-1000 (9 BM25, 6 rerank, 3 oracle).
 - Speed: 1.5B 0.24-0.25 s/question, 4B 0.68-0.72 s/question, no OOM at `batch_size=16`.
+
+## 2026-12-06 – Retrieval vs generator and CB vs RAG analysis (notebooks/09_analysis.ipynb, commit 1b77850)
+
+- Definitions: in_context = first_hit <= k (k = 5, Recall@k containment rule). Table 4 per RAG run: correct / generator_error (in context, EM 0) / parametric (not in context, EM 1) / retrieval_error. Table 5 vs closed-book, same model: both_right / helps / hurts / both_wrong. Per-question EM from the official scorer.
+
+Table 4, TEST (counts, n = 297):
+
+| Model | Cond | correct | generator_error | parametric | retrieval_error |
+|---|---|---|---|---|---|
+| qwen2.5-1.5b | ragbm25 | 220 | 53 | 5 | 19 |
+| qwen2.5-1.5b | ragrerank | 233 | 52 | 3 | 9 |
+| qwen3-4b | ragbm25 | 232 | 41 | 12 | 12 |
+| qwen3-4b | ragrerank | 248 | 37 | 6 | 6 |
+
+Table 5, TEST (counts):
+
+| Model | Cond | both_right | helps | hurts | both_wrong |
+|---|---|---|---|---|---|
+| qwen2.5-1.5b | ragbm25 | 95 | 130 | 14 | 58 |
+| qwen2.5-1.5b | ragrerank | 93 | 143 | 16 | 45 |
+| qwen2.5-1.5b | oracle | 97 | 153 | 12 | 35 |
+| qwen3-4b | ragbm25 | 132 | 112 | 13 | 40 |
+| qwen3-4b | ragrerank | 131 | 123 | 14 | 29 |
+| qwen3-4b | oracle | 136 | 128 | 9 | 24 |
+
+- VAL-1000 numbers are in `results/analysis_v4.json`. VAL-1000 in-context rate is 72.5 (BM25) / 83.3 (rerank), below Recall@5 on all 7900 val questions (80.3 / 89.1).
+- Findings: on TEST, 74-86% of wrong answers are generator errors (answer in the top-5, EM 0). Reranking halves retrieval errors (19 -> 9, 12 -> 6) but barely changes generator errors (53 -> 52, 41 -> 37). Hurts stay at 3-5%, non-zero even for oracle. Generator errors are an upper bound: they include alias mismatches and incidental has_answer matches.
+- Checks: per-question EM means reproduce `qa_v4.json`; TEST in-context rate equals Recall@5; (helps - hurts)/n equals EM(RAG) - EM(CB) everywhere.
