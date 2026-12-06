@@ -154,3 +154,28 @@ From `results/retrieval_bm25.json` and `results/retrieval_rerank.json` (1 decima
 - At the chosen k = 5: test 91.9 -> 96.0, val 80.3 -> 89.1. R@1 gains: +14.8 (test), +17.9 (val).
 - Cost: rerank 103.6 ms/question (test), 98.8 ms/question (val), cross-encoder scoring only, T4 GPU. BM25: 78.5 / 42.3 ms/question on CPU, including the per-question index build. Different hardware, so not a direct ratio.
 - All integrity asserts passed (row counts, qid order, unchanged id set per question, descending scores, R@50 and ceiling equal to BM25). A rerun resumed all questions without recomputing (resume check).
+
+## 2026-12-06 – RAG, reranked RAG and oracle runs
+
+- **Source notebook:** `notebooks/08_qa_runs.ipynb` (commit `68e3d0b`)
+- **Environment:** Colab Tesla T4, fp16, `batch_size=16`.
+- Setup: prompt v4, k = 5 (from k tuning), greedy, `max_new_tokens=32`. Both models, VAL-1000 and TEST. Contexts: BM25 top-5, BM25+cross-encoder top-5, oracle top-5 (empty oracle list -> closed-book prompt; 17 such questions on VAL-1000, 0 on TEST).
+
+Table 2 (EM / F1), from `results/qa_v4.json`:
+
+| Model | Cond | VAL-1000 EM | VAL-1000 F1 | TEST EM | TEST F1 |
+|---|---|---|---|---|---|
+| qwen2.5-1.5b | cb | 24.60 | 28.81 | 36.70 | 42.97 |
+| qwen2.5-1.5b | ragbm25 | 53.40 | 60.33 | 75.76 | 81.43 |
+| qwen2.5-1.5b | ragrerank | 58.30 | 65.46 | 79.46 | 85.67 |
+| qwen2.5-1.5b | oracle | 66.60 | 74.10 | 84.18 | 89.85 |
+| qwen3-4b | cb | 35.30 | 40.70 | 48.82 | 56.41 |
+| qwen3-4b | ragbm25 | 59.80 | 67.60 | 82.15 | 87.95 |
+| qwen3-4b | ragrerank | 64.60 | 73.16 | 85.52 | 91.31 |
+| qwen3-4b | oracle | 71.30 | 78.63 | 88.89 | 94.34 |
+
+- Ordering CB < RAG-BM25 < RAG-rerank < oracle holds for both models on both splits.
+- Share of the CB -> oracle gap closed on TEST: 1.5B 82% (BM25) / 90% (rerank); 4B 83% / 92%. Reranking adds +3.7 / +3.4 EM on TEST (about 10-11 questions; significance via bootstrap CI, pending).
+- Model gap (4B minus 1.5B, TEST EM) shrinks with better context: 12.1 (CB), 6.4 (BM25), 6.1 (rerank), 4.7 (oracle).
+- Checks: TEST scores match the official scorer CLI for every condition; 1.5B RAG-BM25 VAL-1000 answers are 1000/1000 identical to the k-tuning run (determinism). Long answers (>5 words) stay at or below 3.1%. The keyword refusal heuristic flags a few 4B RAG answers on VAL-1000 (9 BM25, 6 rerank, 3 oracle).
+- Speed: 1.5B 0.24-0.25 s/question, 4B 0.68-0.72 s/question, no OOM at `batch_size=16`.
