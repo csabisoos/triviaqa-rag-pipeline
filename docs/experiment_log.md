@@ -207,3 +207,25 @@ Table 5, TEST (counts):
 - VAL-1000 numbers are in `results/analysis_v4.json`. VAL-1000 in-context rate is 72.5 (BM25) / 83.3 (rerank), below Recall@5 on all 7900 val questions (80.3 / 89.1).
 - Findings: on TEST, 74-86% of wrong answers are generator errors (answer in the top-5, EM 0). Reranking halves retrieval errors (19 -> 9, 12 -> 6) but barely changes generator errors (53 -> 52, 41 -> 37). Hurts stay at 3-5%, non-zero even for oracle. Generator errors are an upper bound: they include alias mismatches and incidental has_answer matches.
 - Checks: per-question EM means reproduce `qa_v4.json`; TEST in-context rate equals Recall@5; (helps - hurts)/n equals EM(RAG) - EM(CB) everywhere.
+
+## 2026-12-07 – Bootstrap confidence intervals (notebooks/10_bootstrap.ipynb, commits 1fdd769 and ccc47cd)
+
+- Setup: TEST (297), per-question EM/F1 from the official scorer, 1000 percentile-bootstrap resamples, seed 0, 95% CI. Paired bootstrap (same resampled questions) for differences; significant = CI excludes 0.
+
+Table 2, TEST:
+
+| Model | Cond | EM [95% CI] | F1 [95% CI] |
+|---|---|---|---|
+| qwen2.5-1.5b | cb | 36.70 [31.30, 42.42] | 42.97 [37.67, 48.49] |
+| qwen2.5-1.5b | ragbm25 | 75.76 [71.04, 80.47] | 81.43 [77.53, 85.34] |
+| qwen2.5-1.5b | ragrerank | 79.46 [75.08, 83.84] | 85.67 [81.91, 89.27] |
+| qwen2.5-1.5b | oracle | 84.18 [80.13, 87.88] | 89.85 [86.83, 92.55] |
+| qwen3-4b | cb | 48.82 [43.10, 54.88] | 56.41 [51.35, 61.81] |
+| qwen3-4b | ragbm25 | 82.15 [78.11, 85.87] | 87.95 [84.60, 91.13] |
+| qwen3-4b | ragrerank | 85.52 [81.82, 89.23] | 91.31 [88.51, 93.84] |
+| qwen3-4b | oracle | 88.89 [85.19, 91.93] | 94.34 [92.10, 96.34] |
+
+- Paired EM differences: RAG-BM25 - CB +39.06 / +33.33 (1.5B / 4B), oracle - CB +47.47 / +40.07, oracle - RAG-rerank +4.71 / +3.37, 4B - 1.5B +12.12 (CB), +6.40 (BM25), +6.06 (rerank), +4.71 (oracle): all significant.
+- RAG-rerank - RAG-BM25: EM +3.70 [-0.67, +8.08] (1.5B), +3.37 [-0.34, +7.07] (4B): NOT significant; F1 +4.24 [+0.60, +7.89] and +3.37 [+0.51, +6.48]: significant.
+- Borderline: oracle - RAG-rerank and 4B - 1.5B on oracle have a lower bound of +0.67 (2 questions). 24 comparisons, no multiple-testing correction.
+- Poster figure: `results/fig_qa_test.png` (TEST EM per condition and model, 95% CI error bars).
