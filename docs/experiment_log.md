@@ -229,3 +229,20 @@ Table 2, TEST:
 - RAG-rerank - RAG-BM25: EM +3.70 [-0.67, +8.08] (1.5B), +3.37 [-0.34, +7.07] (4B): NOT significant; F1 +4.24 [+0.60, +7.89] and +3.37 [+0.51, +6.48]: significant.
 - Borderline: oracle - RAG-rerank and 4B - 1.5B on oracle have a lower bound of +0.67 (2 questions). 24 comparisons, no multiple-testing correction.
 - Poster figure: `results/fig_qa_test.png` (TEST EM per condition and model, 95% CI error bars).
+
+## 2026-12-10 – Global corpus BM25 (notebooks/13_global_retrieval.ipynb, commit 1807c46)
+
+- Why: instructor feedback at the poster session: retrieve from one shared corpus instead of each question's own articles.
+- Setup: corpus = union of the doc_files of val and test, 9116 articles, each chunked once (100 words, stride 50) -> 676,299 passages; one bm25s index (English stopwords, no stemmer), build 132 s, 2.4 GB RAM; top-50 per question, 13.5 ms/question (test), 7.0 (val). has_answer counts a passage from any article (open-domain definition).
+
+Recall@k (%), per-question (`results/retrieval_bm25.json`) vs global (`results/retrieval_bm25global.json`):
+
+| split | scope | R@1 | R@3 | R@5 | R@10 | R@20 | R@50 | own-doc share of top-5 |
+|---|---|---|---|---|---|---|---|---|
+| test | per-question | 66.7 | 83.8 | 91.9 | 96.0 | 99.0 | 99.7 | 100.0 |
+| test | global | 63.6 | 82.2 | 88.9 | 91.6 | 94.9 | 98.7 | 62.8 |
+| val | per-question | 55.4 | 73.1 | 80.3 | 88.0 | 93.1 | 97.0 | 100.0 |
+| val | global | 52.3 | 69.3 | 76.0 | 83.6 | 88.8 | 93.5 | 55.6 |
+
+- Findings: Recall drops by 1.7-4.3 points at k <= 5 (R@5 -3.0 test, -4.3 val) and by 4-5 at k = 10-20; 37-44% of the top-5 passages come from other questions' articles. 20 test questions lose the answer from the top-5 (e.g. Acmeism -> Irish_poetry.txt, Smersh -> KGB.txt).
+- Caveat: the corpus holds only the articles linked to val/test questions, so it is easier than full-Wikipedia open-domain retrieval; answer hits in other articles can include incidental alias matches.
