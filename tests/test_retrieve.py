@@ -150,6 +150,56 @@ def test_run_rerank_resume():
         assert got["q4"] == []
 
 
+def _global_setup(tmp):
+    """A.txt (1 passage) and C.txt (1) are q1's and q2's own docs; B.txt (150 filler words, 2 passages)
+    is shared by both. q2's answer (Lyon) is only in C, but A matches more of its question."""
+    ev = os.path.join(tmp, "evidence")
+    os.makedirs(ev)
+    texts = {"A.txt": "The Eiffel Tower is in Paris. The Eiffel Tower is tall.",
+             "B.txt": " ".join(f"w{i}" for i in range(150)),
+             "C.txt": "France contains many cities. Lyon is one of them."}
+    for name, text in texts.items():
+        with open(os.path.join(ev, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    recs = [{"qid": "q1", "question": "Which city has the Eiffel Tower?", "doc_files": ["B.txt", "A.txt"],
+             "answer": {"NormalizedAliases": ["paris"]}},
+            {"qid": "q2", "question": "Where is the Eiffel Tower in France?", "doc_files": ["C.txt", "B.txt"],
+             "answer": {"NormalizedAliases": ["lyon"]}}]
+    return ev, recs
+
+
+def test_global_corpus_and_retrieval():
+    with tempfile.TemporaryDirectory() as tmp:
+        ev, recs = _global_setup(tmp)
+        corpus = os.path.join(tmp, "global.jsonl")
+        assert retrieve.build_global_corpus([recs[:1], recs[1:]], ev, corpus) == {"docs": 3, "passages": 4}
+        rows = read_jsonl(corpus)
+        assert [r["pid"] for r in rows] == [0, 1, 2, 3]
+        assert [r["doc"] for r in rows] == ["A.txt", "B.txt", "B.txt", "C.txt"]  # shared B chunked once
+        assert [r["start"] for r in rows] == [0, 0, 50, 0] and not os.path.exists(corpus + ".tmp")
+
+        index_dir = os.path.join(tmp, "bm25_global")
+        retrieve.build_global_index(corpus, index_dir)
+        index = retrieve.load_global_index(index_dir)
+        out = os.path.join(tmp, "rank.jsonl")
+        assert retrieve.run_bm25_global(index, recs[:1], out)["questions"] == 1
+        stats = retrieve.run_bm25_global(index, recs, out)  # resumes: only q2
+        assert stats["questions"] == 1 and stats["skipped"] == 1
+        ranking = read_jsonl(out)
+        assert [r["qid"] for r in ranking] == ["q1", "q2"]
+        # zero-score B passages dropped; q2's top-1 comes from q1's article A
+        assert ranking[0]["ids"] == [0] and ranking[1]["ids"] == [0, 3]
+        assert ranking[1]["scores"] == sorted(ranking[1]["scores"], reverse=True)
+
+        hits = retrieve.global_hits(corpus, out, recs)
+        assert hits == {"q1": {"first_hit": 1, "own_top5": 1}, "q2": {"first_hit": 2, "own_top5": 1}}
+        r = retrieve.recall_at_k(hits, ks=(1, 2), ceiling=False)
+        assert r == {"recall@1": 50.0, "recall@2": 100.0, "n": 2}
+
+        got = retrieve.load_passages(corpus, [3, 0])
+        assert got == {0: {"doc": "A.txt", "text": rows[0]["text"]}, 3: {"doc": "C.txt", "text": rows[3]["text"]}}
+
+
 if __name__ == "__main__":
     test_bm25_rank()
     test_run_bm25_resume()
@@ -157,4 +207,5 @@ if __name__ == "__main__":
     test_write_oracle()
     test_rerank()
     test_run_rerank_resume()
+    test_global_corpus_and_retrieval()
     print("OK")

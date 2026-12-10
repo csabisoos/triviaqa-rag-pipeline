@@ -1,7 +1,9 @@
-"""Retrieval: BM25 first stage (bm25s), one index per question over its own passages; cross-encoder reranking."""
+"""Retrieval: BM25 first stage (bm25s), one index per question over its own passages or one global index over
+all documents; cross-encoder reranking."""
 import json
 import logging
 import os
+import shutil
 import time
 
 import bm25s
@@ -129,12 +131,16 @@ def retrieval_hits(chunks_path, ranking_path):
     return hits
 
 
-def recall_at_k(hits, ks=(1, 3, 5, 10, 20, 50)):
-    """Recall@k and the answer-in-docs ceiling (percent of all questions in hits), plus n."""
+def recall_at_k(hits, ks=(1, 3, 5, 10, 20, 50), ceiling=True):
+    """Recall@k and the answer-in-docs ceiling (percent of all questions in hits), plus n.
+
+    ceiling=False skips the ceiling, for hits without "any_answer" (global_hits).
+    """
     n = len(hits)
     out = {f"recall@{k}": 100 * sum(h["first_hit"] is not None and h["first_hit"] <= k
                                     for h in hits.values()) / n for k in ks}
-    out["ceiling"] = 100 * sum(h["any_answer"] for h in hits.values()) / n
+    if ceiling:
+        out["ceiling"] = 100 * sum(h["any_answer"] for h in hits.values()) / n
     out["n"] = n
     return out
 
@@ -160,3 +166,112 @@ def write_oracle(chunks_path, bm25_path, out_path):
             empty += not ids
     os.replace(tmp, out_path)
     return {"questions": n, "empty": empty}
+
+
+# ---- Global corpus: every question searches all documents of val and test ----
+
+def build_global_corpus(records_list, evidence_dir, out_path):
+    """Chunk the sorted union of doc_files over all record lists once each (data.chunk_words, 100/50).
+
+    Writes {"pid", "doc", "start", "text"} JSONL lines, pid = 0, 1, ... in file order, to a temp file,
+    then renames it. A missing evidence file raises FileNotFoundError. Returns {"docs", "passages"}.
+    """
+    docs = sorted({name for records in records_list for r in records for name in r["doc_files"]})
+    pid = 0
+    tmp = out_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fout:
+        for name in docs:
+            with open(os.path.join(evidence_dir, name), encoding="utf-8") as f:
+                text = f.read()
+            for start, chunk in data.chunk_words(text):
+                fout.write(json.dumps({"pid": pid, "doc": name, "start": start, "text": chunk},
+                                      ensure_ascii=False) + "\n")
+                pid += 1
+    os.replace(tmp, out_path)
+    return {"docs": len(docs), "passages": pid}
+
+
+def build_global_index(corpus_path, index_dir):
+    """Build one BM25 index over all corpus passages (bm25_rank's tokenization) and save it to index_dir.
+
+    Tokens are kept as ids (bm25s default, less memory than strings); the index is saved to a temp
+    directory, then renamed, so a failed save leaves no half-written index_dir. Returns the index.
+    """
+    with open(corpus_path, encoding="utf-8") as f:
+        texts = [json.loads(line)["text"] for line in f]
+    tokens = bm25s.tokenize(texts, stopwords="en", show_progress=False)
+    del texts
+    retriever = bm25s.BM25()
+    retriever.index(tokens, show_progress=False)
+    del tokens
+    tmp = index_dir.rstrip("/") + ".tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    retriever.save(tmp, show_progress=False)
+    shutil.rmtree(index_dir, ignore_errors=True)
+    os.replace(tmp, index_dir)
+    return retriever
+
+
+def load_global_index(index_dir, mmap=False):
+    """Load an index saved by build_global_index (with its vocab, so string queries work)."""
+    return bm25s.BM25.load(index_dir, mmap=mmap, show_progress=False)
+
+
+def run_bm25_global(index, records, out_path, k=50, batch=500):
+    """Write {"qid", "ids", "scores"} JSONL lines in records order, ids = global pids, best first.
+
+    Queries are tokenized like bm25_rank and retrieved in batches; zero-score passages (no query token
+    in them) are dropped, so a question with no known token gets empty lists, as in bm25_rank.
+    Resumable like run_bm25 (done qids form a prefix, since lines are written in records order).
+    Returns {"questions": n written now, "skipped": n already done, "seconds": wall time}.
+    """
+    start = time.time()
+    done = data.resume_jsonl(out_path, lambda row: True)
+    todo = [r for r in records if r["qid"] not in done]
+    k = min(k, index.scores["num_docs"])
+    with open(out_path, "a", encoding="utf-8") as fout:
+        for b in range(0, len(todo), batch):
+            part = todo[b:b + batch]
+            queries = bm25s.tokenize([r["question"] for r in part], stopwords="en", return_ids=False,
+                                     show_progress=False)
+            ids, scores = index.retrieve(queries, k=k, show_progress=False, n_threads=-1)
+            for r, row_ids, row_scores in zip(part, ids.tolist(), scores.tolist()):
+                keep = [(i, s) for i, s in zip(row_ids, row_scores) if s > 0]
+                fout.write(json.dumps({"qid": r["qid"], "ids": [i for i, _ in keep],
+                                       "scores": [s for _, s in keep]}) + "\n")
+            fout.flush()
+    return {"questions": len(todo), "skipped": len(records) - len(todo), "seconds": time.time() - start}
+
+
+def load_passages(corpus_path, pids):
+    """Return {pid: {"doc", "text"}} for the requested pids only, streaming the corpus file."""
+    want = set(pids)
+    out = {}
+    with open(corpus_path, encoding="utf-8") as f:
+        for line in f:
+            row = json.loads(line)
+            if row["pid"] in want:
+                out[row["pid"]] = {"doc": row["doc"], "text": row["text"]}
+    return out
+
+
+def global_hits(corpus_path, ranking_path, records):
+    """Return qid -> {"first_hit": 1-based rank of the first answer passage or None,
+    "own_top5": how many of the top 5 passages come from the question's own doc_files}.
+
+    has_answer is computed here (data.has_answer on the passage text). A ranking qid missing from
+    records raises KeyError.
+    """
+    by_qid = {r["qid"]: r for r in records}
+    rankings = data.read_jsonl(ranking_path)
+    passages = load_passages(corpus_path, {i for row in rankings for i in row["ids"]})
+    hits = {}
+    for row in rankings:
+        r = by_qid[row["qid"]]
+        truths = data.ground_truths(r["answer"])
+        own = set(r["doc_files"])
+        hits[row["qid"]] = {
+            "first_hit": next((rank for rank, i in enumerate(row["ids"], 1)
+                               if data.has_answer(passages[i]["text"], truths)), None),
+            "own_top5": sum(passages[i]["doc"] in own for i in row["ids"][:5])}
+    return hits
