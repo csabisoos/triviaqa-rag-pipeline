@@ -246,3 +246,23 @@ Recall@k (%), per-question (`results/retrieval_bm25.json`) vs global (`results/r
 
 - Findings: Recall drops by 1.7-4.3 points at k <= 5 (R@5 -3.0 test, -4.3 val) and by 4-5 at k = 10-20; 37-44% of the top-5 passages come from other questions' articles. 20 test questions lose the answer from the top-5 (e.g. Acmeism -> Irish_poetry.txt, Smersh -> KGB.txt).
 - Caveat: the corpus holds only the articles linked to val/test questions, so it is easier than full-Wikipedia open-domain retrieval; answer hits in other articles can include incidental alias matches.
+
+## 2026-12-10 – LLM-as-a-judge j1 (notebooks/14_judge.ipynb, commits fe6cdea and d969303)
+
+- Setup: Qwen3-4B-Instruct-2507 as judge, greedy, max 5 new tokens; input question, gold Value, first 15 aliases, prediction; output CORRECT/INCORRECT; 3 invented few-shot examples. Prompt fixed on 20 VAL-1000 cases (20/20 agreed with a human check), no revision. 8 TEST runs x 297, 0 unparsed, ~57 s per run on a T4.
+
+TEST (n = 297, `results/judge_j1.json`; EM1&J0 / EM0&J1 are question counts):
+
+| model | cond | EM | judge acc | EM1&J0 | EM0&J1 |
+|---|---|---|---|---|---|
+| qwen2.5-1.5b | cb | 36.70 | 40.74 | 2 | 14 |
+| qwen2.5-1.5b | ragbm25 | 75.76 | 78.79 | 5 | 14 |
+| qwen2.5-1.5b | ragrerank | 79.46 | 84.51 | 4 | 19 |
+| qwen2.5-1.5b | oracle | 84.18 | 87.21 | 7 | 16 |
+| qwen3-4b | cb | 48.82 | 51.85 | 7 | 16 |
+| qwen3-4b | ragbm25 | 82.15 | 85.86 | 6 | 17 |
+| qwen3-4b | ragrerank | 85.52 | 89.23 | 7 | 18 |
+| qwen3-4b | oracle | 88.89 | 92.26 | 9 | 19 |
+
+- Findings: judge accuracy is 3.0-5.1 points above EM in every condition, the ranking of conditions is unchanged; 4.7-6.4% of test questions are EM-wrong but judge-correct. Disagreement goes both ways: the 47 EM1&J0 cases are 16 questions; only 1 is due to the 15-alias limit, 11 match no raw alias (EM accepts them through the verified set's HumanAnswers, which the official scorer adds to the ground truths: `third_party/triviaqa/evaluation/triviaqa_evaluation.py:77`). By hand: judge too strict on 5 (full titles, qualifiers), judge defensible and EM too lenient on 8 (noisy gold answers), 3 debatable. Kept j1: no prompt change after seeing test cases.
+- Manual annotation sample: 100 random (model, cond, qid) test outputs (seed 0), 72 with EM = 1; blind files A_50.csv / B_50.csv on Drive; labelling next.
