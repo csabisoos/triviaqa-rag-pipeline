@@ -55,8 +55,9 @@ def load_model(model_name):
     return model, tokenizer
 
 
-def generate_batch(model, tokenizer, messages_list, max_new_tokens=32):
-    """Greedy-generate one answer per conversation; decode only the new tokens, then postprocess."""
+def generate_batch(model, tokenizer, messages_list, max_new_tokens=32, raw=False):
+    """Greedy-generate one answer per conversation; decode only the new tokens, then postprocess
+    (raw=True skips postprocess, e.g. for the judge's verbatim output)."""
     import torch
 
     texts = [tokenizer.apply_chat_template(m, tokenize=False, add_generation_prompt=True)
@@ -66,7 +67,8 @@ def generate_batch(model, tokenizer, messages_list, max_new_tokens=32):
         out = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
                              repetition_penalty=1.0, pad_token_id=tokenizer.pad_token_id)
     new_tokens = out[:, inputs["input_ids"].shape[1]:]
-    return [postprocess(t) for t in tokenizer.batch_decode(new_tokens, skip_special_tokens=True)]
+    texts = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
+    return texts if raw else [postprocess(t) for t in texts]
 
 
 def _save_json(obj, path):
