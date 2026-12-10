@@ -107,6 +107,23 @@ def load_contexts(chunks_path, ranking_path, qids, k):
     return {q: [chunks[q]["passages"][i]["text"] for i in ranking[q]["ids"][:k]] for q in qids}
 
 
+def load_global_contexts(corpus_path, ranking_path, qids, k):
+    """qid -> texts of the first k ranked passages, in ranking order, for the requested qids only.
+
+    Global-corpus version of load_contexts: ranking_path ids are global pids (bm25global, rerankglobal),
+    and the texts of all requested pids are read from corpus_path in one pass (retrieve.load_passages).
+    A requested qid missing from the ranking raises KeyError; empty ids give an empty list.
+    """
+    try:  # imported here so the per-question path needs no bm25s
+        from . import retrieve
+    except ImportError:  # src/ itself on sys.path (tests)
+        import retrieve
+    ranking = _rows_for(ranking_path, set(qids))
+    top = {q: ranking[q]["ids"][:k] for q in ranking}
+    passages = retrieve.load_passages(corpus_path, {i for ids in top.values() for i in ids})
+    return {q: [passages[i]["text"] for i in ids] for q, ids in top.items()}
+
+
 def run(records, out_path, gen_fn, contexts=None, batch_size=16, save_every=1):
     """Answer every record into out_path as {qid: answer} (official scorer format), resuming past runs.
 

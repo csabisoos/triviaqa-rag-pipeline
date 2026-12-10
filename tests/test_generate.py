@@ -6,7 +6,8 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from generate import FEW_SHOT, SYSTEM_PROMPT, build_messages, load_contexts, postprocess, run  # noqa: E402
+from generate import (FEW_SHOT, SYSTEM_PROMPT, build_messages, load_contexts, load_global_contexts,  # noqa: E402
+                      postprocess, run)
 
 
 def test_build_messages():
@@ -71,10 +72,30 @@ def test_load_contexts():
                 assert "q3" in str(e)
 
 
+def test_load_global_contexts():
+    with tempfile.TemporaryDirectory() as tmp:
+        corpus, ranking = os.path.join(tmp, "global.jsonl"), os.path.join(tmp, "rank.jsonl")
+        with open(corpus, "w") as f:
+            for pid in range(6):
+                f.write(json.dumps({"pid": pid, "doc": "D.txt", "start": 0, "text": f"p{pid}"}) + "\n")
+        with open(ranking, "w") as f:
+            for q, ids in (("q1", [4, 0, 5, 2]), ("q2", []), ("q3", [1, 3])):
+                f.write(json.dumps({"qid": q, "ids": ids, "scores": [0.0] * len(ids)}) + "\n")
+        ctx = load_global_contexts(corpus, ranking, ["q1", "q2"], k=3)
+        assert ctx == {"q1": ["p4", "p0", "p5"], "q2": []}  # ranking order, cut at k; q3 not requested
+        assert load_global_contexts(corpus, ranking, ["q3"], k=5) == {"q3": ["p1", "p3"]}
+        try:
+            load_global_contexts(corpus, ranking, ["q1", "q9"], k=2)
+            assert False, "expected KeyError"
+        except KeyError as e:
+            assert "q9" in str(e)
+
+
 if __name__ == "__main__":
     test_build_messages()
     test_postprocess()
     test_run_resume()
     test_load_contexts()
+    test_load_global_contexts()
     assert "torch" not in sys.modules
     print("OK")
