@@ -275,3 +275,33 @@ def global_hits(corpus_path, ranking_path, records):
                                if data.has_answer(passages[i]["text"], truths)), None),
             "own_top5": sum(passages[i]["doc"] in own for i in row["ids"][:5])}
     return hits
+
+
+def run_rerank_global(ce, corpus_path, bm25_path, records, out_path, batch_size=64, chunk=1000):
+    """Rerank each record's global BM25 pids with ce (rerank); write {"qid", "ids", "scores"} JSONL
+    in bm25 file order, ids = global pids.
+
+    Passage texts are loaded from the corpus (load_passages) only for the pids of `chunk` questions at
+    a time, so VAL never holds all ~395k texts at once. Resumable like run_rerank. A record qid missing
+    from the bm25 file raises KeyError. Returns {"questions": n written now, "skipped": n already done,
+    "seconds": time spent in rerank (cross-encoder scoring) only}.
+    """
+    done = data.resume_jsonl(out_path, lambda row: True)
+    todo = {r["qid"]: r["question"] for r in records if r["qid"] not in done}
+    rows = [row for row in data.read_jsonl(bm25_path) if row["qid"] in todo]
+    missing = todo.keys() - {row["qid"] for row in rows}
+    if missing:
+        raise KeyError(f"{len(missing)} qids missing from {bm25_path}, e.g. {next(iter(missing))}")
+    seconds = 0.0
+    with open(out_path, "a", encoding="utf-8") as fout:
+        for b in range(0, len(rows), chunk):
+            part = rows[b:b + chunk]
+            passages = load_passages(corpus_path, {i for row in part for i in row["ids"]})
+            texts = {pid: p["text"] for pid, p in passages.items()}  # rerank indexes it by pid
+            for row in part:
+                t = time.time()
+                ids, scores = rerank(ce, todo[row["qid"]], texts, row["ids"], batch_size)
+                seconds += time.time() - t
+                fout.write(json.dumps({"qid": row["qid"], "ids": ids, "scores": scores}) + "\n")
+                fout.flush()
+    return {"questions": len(rows), "skipped": len(records) - len(rows), "seconds": seconds}

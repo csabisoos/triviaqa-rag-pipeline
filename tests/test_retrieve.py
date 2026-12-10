@@ -200,6 +200,44 @@ def test_global_corpus_and_retrieval():
         assert got == {0: {"doc": "A.txt", "text": rows[0]["text"]}, 3: {"doc": "C.txt", "text": rows[3]["text"]}}
 
 
+def test_run_rerank_global_resume():
+    with tempfile.TemporaryDirectory() as tmp:
+        corpus, bm25 = os.path.join(tmp, "global.jsonl"), os.path.join(tmp, "bm25global.jsonl")
+        texts = ["xxx", "x", "xxxxx", "xx", "xxxx"]  # FakeCE score = length
+        with open(corpus, "w", encoding="utf-8") as f:
+            for pid, t in enumerate(texts):
+                f.write(json.dumps({"pid": pid, "doc": "D.txt", "start": 0, "text": t}) + "\n")
+        ranks = {"q1": [1, 0, 2], "q2": [4, 3], "q3": [], "q4": [3, 1, 4, 0]}
+        with open(bm25, "w", encoding="utf-8") as f:
+            for qid, ids in ranks.items():
+                f.write(json.dumps({"qid": qid, "ids": ids, "scores": [1.0] * len(ids)}) + "\n")
+        recs = [{"qid": q, "question": "?"} for q in ranks]
+        out = os.path.join(tmp, "rerankglobal.jsonl")
+
+        stats = retrieve.run_rerank_global(FakeCE(), corpus, bm25, recs[:2], out, chunk=1)
+        assert stats["questions"] == 2 and stats["skipped"] == 0 and stats["seconds"] >= 0
+        with open(out, "a", encoding="utf-8") as f:
+            f.write('{"qid": "q3", "id')  # interrupted run
+
+        ce = FakeCE()
+        stats = retrieve.run_rerank_global(ce, corpus, bm25, recs, out, chunk=1)
+        assert stats["questions"] == 2 and stats["skipped"] == 2
+        assert len(ce.calls) == 1  # only q4; q3's empty list needs no predict call
+        rows = read_jsonl(out)
+        assert [r["qid"] for r in rows] == ["q1", "q2", "q3", "q4"]
+        for r in rows:
+            assert sorted(r["ids"]) == sorted(ranks[r["qid"]])
+            assert r["ids"] == sorted(ranks[r["qid"]], key=lambda i: -len(texts[i]))
+            assert r["scores"] == sorted(r["scores"], reverse=True)
+        assert rows[0]["ids"] == [2, 0, 1] and rows[0]["scores"] == [5.0, 3.0, 1.0]
+
+        try:
+            retrieve.run_rerank_global(FakeCE(), corpus, bm25, recs + [{"qid": "q9", "question": "?"}], out)
+            assert False, "expected KeyError"
+        except KeyError:
+            pass
+
+
 if __name__ == "__main__":
     test_bm25_rank()
     test_run_bm25_resume()
@@ -208,4 +246,5 @@ if __name__ == "__main__":
     test_rerank()
     test_run_rerank_resume()
     test_global_corpus_and_retrieval()
+    test_run_rerank_global_resume()
     print("OK")
