@@ -266,3 +266,23 @@ TEST (n = 297, `results/judge_j1.json`; EM1&J0 / EM0&J1 are question counts):
 
 - Findings: judge accuracy is 3.0-5.1 points above EM in every condition, the ranking of conditions is unchanged; 4.7-6.4% of test questions are EM-wrong but judge-correct. Disagreement goes both ways: the 47 EM1&J0 cases are 16 questions; only 1 is due to the 15-alias limit, 11 match no raw alias (EM accepts them through the verified set's HumanAnswers, which the official scorer adds to the ground truths: `third_party/triviaqa/evaluation/triviaqa_evaluation.py:77`). By hand: judge too strict on 5 (full titles, qualifiers), judge defensible and EM too lenient on 8 (noisy gold answers), 3 debatable. Kept j1: no prompt change after seeing test cases.
 - Manual annotation sample: 100 random (model, cond, qid) test outputs (seed 0), 72 with EM = 1; blind files A_50.csv / B_50.csv on Drive; labelling next.
+
+## 2026-12-12 – Global corpus reranking (notebooks/15_global_rerank.ipynb, commit e905ef0)
+
+- Setup: the global BM25 top-50 (676,299-passage corpus) reranked with the same cross-encoder (ms-marco-MiniLM-L6-v2, batch 64) as the per-question reranking; texts loaded from the corpus 1000 questions at a time. 138 ms/question (test), 117 ms/question (val, 924 s in total) on a T4.
+
+Recall@k (%), per-question (`results/retrieval_bm25.json`, `results/retrieval_rerank.json`) vs global (`results/retrieval_bm25global.json`, `results/retrieval_rerankglobal.json`):
+
+| split | scope | method | R@1 | R@3 | R@5 | R@10 | R@20 | R@50 | own-doc share of top-5 |
+|---|---|---|---|---|---|---|---|---|---|
+| test | per-question | BM25 | 66.7 | 83.8 | 91.9 | 96.0 | 99.0 | 99.7 | 100.0 |
+| test | per-question | rerank | 81.5 | 91.6 | 96.0 | 98.0 | 99.0 | 99.7 | 100.0 |
+| test | global | BM25 | 63.6 | 82.2 | 88.9 | 91.6 | 94.9 | 98.7 | 62.8 |
+| test | global | rerank | 79.5 | 90.6 | 94.6 | 97.3 | 98.7 | 98.7 | 71.1 |
+| val | per-question | BM25 | 55.4 | 73.1 | 80.3 | 88.0 | 93.1 | 97.0 | 100.0 |
+| val | per-question | rerank | 73.3 | 85.3 | 89.1 | 92.6 | 94.9 | 97.0 | 100.0 |
+| val | global | BM25 | 52.3 | 69.3 | 76.0 | 83.6 | 88.8 | 93.5 | 55.6 |
+| val | global | rerank | 71.7 | 83.6 | 86.7 | 89.8 | 91.9 | 93.5 | 61.9 |
+
+- Findings: reranking helps more in the global scope (R@5 +5.7 test / +10.7 val vs +4.0 / +8.8 per-question); global rerank R@5 is above per-question BM25 and 1.3 / 2.4 points below per-question rerank. The own-doc share of the top-5 rises (62.8 -> 71.1, 55.6 -> 61.9), so the reranker filters out part of the passages from other questions' articles. 17 test questions enter the top-5 after reranking (e.g. Smersh: BM25 top-1 from KGB.txt, rerank top-1 from its own Death_to_Spies.txt).
+- Checks: same pid set per question as global BM25; R@50 unchanged (98.7 / 93.5).
