@@ -60,6 +60,22 @@ def paired_bootstrap(a, b, n_boot=1000, seed=0, alpha=0.05):
             "significant": bool(ci["low"] > 0 or ci["high"] < 0)}
 
 
+def cohen_kappa(a, b):
+    """Cohen's kappa of two equal-length 0/1 label lists: (p_o - p_e) / (1 - p_e).
+
+    p_e == 1 (both lists constant): 1.0 if the lists are identical, else 0.0.
+    """
+    if len(a) != len(b) or not a:
+        raise ValueError(f"need two non-empty lists of equal length, got {len(a)} and {len(b)}")
+    n = len(a)
+    p_o = sum(x == y for x, y in zip(a, b)) / n
+    pa, pb = sum(a) / n, sum(b) / n
+    p_e = pa * pb + (1 - pa) * (1 - pb)
+    if p_e == 1:
+        return 1.0 if list(a) == list(b) else 0.0
+    return (p_o - p_e) / (1 - p_e)
+
+
 def official_cli(dataset_path, prediction_path):
     """Run the official scorer CLI on the files and return its last output line (the result dict)."""
     r = subprocess.run([sys.executable, "-m", "evaluation.triviaqa_evaluation",

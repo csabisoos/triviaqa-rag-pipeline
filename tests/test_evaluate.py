@@ -8,7 +8,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
-from evaluate import bootstrap_ci, em_f1, load_ground_truth, official_cli, paired_bootstrap, per_question  # noqa: E402
+from evaluate import bootstrap_ci, cohen_kappa, em_f1, load_ground_truth, official_cli, paired_bootstrap, per_question  # noqa: E402
 
 SAMPLES = os.path.join(ROOT, "third_party", "triviaqa", "samples")
 
@@ -95,7 +95,25 @@ def test_bootstrap():
         raise AssertionError("different lengths did not raise")
 
 
+def test_cohen_kappa():
+    # By hand: p_o = 8/10, p(a=1) = p(b=1) = 6/10, p_e = .36 + .16 = .52, kappa = .28 / .48 = 7/12.
+    a = [1, 1, 0, 0, 1, 0, 1, 1, 0, 1]
+    b = [1, 0, 0, 0, 1, 1, 1, 1, 0, 1]
+    assert abs(cohen_kappa(a, b) - 7 / 12) < 1e-12
+    assert cohen_kappa(a, a) == 1.0
+    assert cohen_kappa([1, 0, 1, 0], [0, 1, 0, 1]) == -1.0  # total disagreement
+    assert cohen_kappa([1, 1, 1], [1, 1, 1]) == cohen_kappa([0, 0], [0, 0]) == 1.0  # p_e == 1
+    for x, y in (([0, 1], [0, 1, 1]), ([], [])):
+        try:
+            cohen_kappa(x, y)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("bad input did not raise")
+
+
 if __name__ == "__main__":
+    test_cohen_kappa()
     test_bootstrap()
     test_official_samples()
     test_mini_wikipedia()
