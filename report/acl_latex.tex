@@ -60,8 +60,15 @@ Because of limited GPU time, answer generation is run only on the first 1{,}000 
 The test set (\test{}) contains the 297 questions of the verified Wikipedia dev set.
 \valk{} is harder than the full VAL set: the BM25 top-5 contains the answer for 72.5\% of \valk{} questions, while BM25 Recall@5 on all of VAL is 80.3, so \valk{} and \test{} scores are not directly comparable.
 
-\subsection{Chunking and answer containment}
+\subsection{Corpus and chunking}
 \label{sec:chunking}
+Every Wikipedia article is split on whitespace into passages of 100 words with a stride of 50, so consecutive passages overlap by half (the last passage of an article may be shorter).
+We retrieve from two corpora.
+The \pqcorpus{} contains only the evidence articles attached to the question, as in the TriviaQA RC setting.
+The \sharedcorpus{} puts all articles of VAL and \test{} into one index (9{,}116 articles, 676{,}299 passages).
+The \pqcorpus{} rules out distracting articles by construction, while the \sharedcorpus{} is closer to real open-domain QA, where the retriever must also find the right article.
+The \sharedcorpus{} is still far smaller than the full Wikipedia, which limits how far our results carry over to open-domain QA (Section~\ref{sec:conclusions}).
+A passage \emph{contains the answer} if one of the normalized gold aliases occurs in it as whole words, after the passage is normalized with the official TriviaQA scorer; this definition underlies Recall@$k$ (Section~\ref{sec:eval}).
 
 \subsection{Retrieval: BM25 and reranker}
 \label{sec:retrieval}
@@ -109,7 +116,7 @@ The test set (\test{}) contains the 297 questions of the verified Wikipedia dev 
 
 \section{Conclusions}
 \label{sec:conclusions}
-% 3-5 sentences: what worked; limits (per-question scope, \valk{}, self-judging judge, BM25 only).
+% 3-5 sentences: what worked; limits (per-question scope; the shared corpus is not the full Wikipedia, \valk{}, self-judging judge, BM25 only).
 
 \section*{Limitations}
 % Required by the ACL template.
