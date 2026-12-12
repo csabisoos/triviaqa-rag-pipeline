@@ -47,7 +47,13 @@
 \maketitle
 
 \begin{abstract}
-% TODO
+We study retrieval-augmented generation (RAG) for open-domain question answering on the Wikipedia part of TriviaQA, where small language models cannot rely on their own knowledge alone.
+Our system retrieves passages with BM25, reorders them with a cross-encoder reranker and passes the top 5 to \qwensmall{} or \qwenlarge{}; we compare it with a \cbfull{} and an \oracle{} baseline, and a \pqcorpus{} with a \sharedcorpus{}.
+On \test{}, retrieval gives the largest gain: \ragbm{} adds 39.1 exact match (EM) points to \cb{} for \qwensmall{} and 33.3 for \qwenlarge{}.
+The reranker raises Recall@5 from 91.9 to 96.0, but its EM gain is not significant.
+Most remaining errors are generator errors: the answer is in the top 5 passages and the model still misses it.
+In the \sharedcorpus{}, the reranker roughly recovers what the wider scope takes away.
+An LLM judge, validated on 100 manually labelled outputs, does not agree with the labels better than EM, so EM stays our primary metric.
 \end{abstract}
 
 \section{Introduction}
