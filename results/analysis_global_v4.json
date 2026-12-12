@@ -1,0 +1,252 @@
+{
+  "table4": {
+    "qwen2.5-1.5b": {
+      "ragbm25global": {
+        "val1000": {
+          "correct": 438,
+          "generator_error": 219,
+          "parametric": 51,
+          "retrieval_error": 292,
+          "n": 1000
+        },
+        "test": {
+          "correct": 201,
+          "generator_error": 63,
+          "parametric": 8,
+          "retrieval_error": 25,
+          "n": 297
+        }
+      },
+      "ragrerankglobal": {
+        "val1000": {
+          "correct": 524,
+          "generator_error": 275,
+          "parametric": 24,
+          "retrieval_error": 177,
+          "n": 1000
+        },
+        "test": {
+          "correct": 224,
+          "generator_error": 57,
+          "parametric": 3,
+          "retrieval_error": 13,
+          "n": 297
+        }
+      }
+    },
+    "qwen3-4b": {
+      "ragbm25global": {
+        "val1000": {
+          "correct": 471,
+          "generator_error": 186,
+          "parametric": 76,
+          "retrieval_error": 267,
+          "n": 1000
+        },
+        "test": {
+          "correct": 226,
+          "generator_error": 38,
+          "parametric": 11,
+          "retrieval_error": 22,
+          "n": 297
+        }
+      },
+      "ragrerankglobal": {
+        "val1000": {
+          "correct": 596,
+          "generator_error": 203,
+          "parametric": 36,
+          "retrieval_error": 165,
+          "n": 1000
+        },
+        "test": {
+          "correct": 243,
+          "generator_error": 38,
+          "parametric": 6,
+          "retrieval_error": 10,
+          "n": 297
+        }
+      }
+    }
+  },
+  "table5": {
+    "qwen2.5-1.5b": {
+      "ragbm25global": {
+        "val1000": {
+          "both_right": 191,
+          "helps": 298,
+          "hurts": 55,
+          "both_wrong": 456,
+          "n": 1000
+        },
+        "test": {
+          "both_right": 90,
+          "helps": 119,
+          "hurts": 19,
+          "both_wrong": 69,
+          "n": 297
+        }
+      },
+      "ragrerankglobal": {
+        "val1000": {
+          "both_right": 200,
+          "helps": 348,
+          "hurts": 46,
+          "both_wrong": 406,
+          "n": 1000
+        },
+        "test": {
+          "both_right": 94,
+          "helps": 133,
+          "hurts": 15,
+          "both_wrong": 55,
+          "n": 297
+        }
+      }
+    },
+    "qwen3-4b": {
+      "ragbm25global": {
+        "val1000": {
+          "both_right": 296,
+          "helps": 251,
+          "hurts": 57,
+          "both_wrong": 396,
+          "n": 1000
+        },
+        "test": {
+          "both_right": 130,
+          "helps": 107,
+          "hurts": 15,
+          "both_wrong": 45,
+          "n": 297
+        }
+      },
+      "ragrerankglobal": {
+        "val1000": {
+          "both_right": 310,
+          "helps": 322,
+          "hurts": 43,
+          "both_wrong": 325,
+          "n": 1000
+        },
+        "test": {
+          "both_right": 130,
+          "helps": 119,
+          "hurts": 15,
+          "both_wrong": 33,
+          "n": 297
+        }
+      }
+    }
+  },
+  "distractors": {
+    "qwen2.5-1.5b": {
+      "ragbm25global": {
+        "val1000": {
+          "all_own": {
+            "n": 173,
+            "generator_error": 52,
+            "rate": 30.057803468208093
+          },
+          "mixed": {
+            "n": 484,
+            "generator_error": 167,
+            "rate": 34.50413223140496
+          }
+        },
+        "test": {
+          "all_own": {
+            "n": 76,
+            "generator_error": 14,
+            "rate": 18.42105263157895
+          },
+          "mixed": {
+            "n": 188,
+            "generator_error": 49,
+            "rate": 26.06382978723404
+          }
+        }
+      },
+      "ragrerankglobal": {
+        "val1000": {
+          "all_own": {
+            "n": 230,
+            "generator_error": 71,
+            "rate": 30.869565217391305
+          },
+          "mixed": {
+            "n": 569,
+            "generator_error": 204,
+            "rate": 35.85237258347979
+          }
+        },
+        "test": {
+          "all_own": {
+            "n": 108,
+            "generator_error": 20,
+            "rate": 18.51851851851852
+          },
+          "mixed": {
+            "n": 173,
+            "generator_error": 37,
+            "rate": 21.387283236994218
+          }
+        }
+      }
+    },
+    "qwen3-4b": {
+      "ragbm25global": {
+        "val1000": {
+          "all_own": {
+            "n": 173,
+            "generator_error": 53,
+            "rate": 30.63583815028902
+          },
+          "mixed": {
+            "n": 484,
+            "generator_error": 133,
+            "rate": 27.479338842975206
+          }
+        },
+        "test": {
+          "all_own": {
+            "n": 76,
+            "generator_error": 9,
+            "rate": 11.842105263157896
+          },
+          "mixed": {
+            "n": 188,
+            "generator_error": 29,
+            "rate": 15.425531914893616
+          }
+        }
+      },
+      "ragrerankglobal": {
+        "val1000": {
+          "all_own": {
+            "n": 230,
+            "generator_error": 51,
+            "rate": 22.17391304347826
+          },
+          "mixed": {
+            "n": 569,
+            "generator_error": 152,
+            "rate": 26.71353251318102
+          }
+        },
+        "test": {
+          "all_own": {
+            "n": 108,
+            "generator_error": 16,
+            "rate": 14.814814814814815
+          },
+          "mixed": {
+            "n": 173,
+            "generator_error": 22,
+            "rate": 12.716763005780347
+          }
+        }
+      }
+    }
+  }
+}

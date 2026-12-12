@@ -303,3 +303,48 @@ EM, per-question (`results/qa_v4.json`) vs global (`results/qa_global_v4.json`):
 Global F1 (BM25-global / rerank-global): test 76.14 / 82.36 for 1.5B, 86.82 / 89.72 for 4B; val1000 55.50 / 62.32 for 1.5B, 62.75 / 71.38 for 4B.
 
 - Findings: the global scope costs 2-5 EM on TEST (BM25 -5.39 / -2.36, rerank -3.03 / -1.68 for 1.5B / 4B); reranking gains more in the global scope (+6.06 / +4.04 EM vs +3.70 / +3.37 per-question); global rerank is above per-question BM25 for both models on both splits. Gap closed (CB -> oracle), global: BM25 71% / 77%, rerank 84% / 87%. The 1.5B model loses more EM than Recall@5 drops (-5.4 vs -3.0), possibly distracting passages from other articles (to be checked with the retrieval-vs-generator split). Significance not tested yet (paired bootstrap next).
+
+## 2026-12-12 – Global corpus: retrieval vs generator analysis (Tables 4 and 5, distractors) (notebooks/17_global_analysis.ipynb, commit e47e90a)
+
+- Setup: the 09 analysis repeated for the global runs of 16, k = 5, same definitions. `ragbm25global` uses the `bm25global` hits, `ragrerankglobal` the `rerankglobal` hits; in_context = first_hit <= 5 in the global ranking. Distractors: among the in-context questions, generator error rate (EM 0) when all 5 passages come from the question's own articles (own_top5 = 5, "all own") vs when at least one comes from another question's article (own_top5 < 5, "mixed"). Output `results/analysis_global_v4.json`.
+
+Table 4, TEST (counts, n = 297; per-question rows from `results/analysis_v4.json`; gen_share = generator_error / all errors):
+
+| Model | Scope | Cond | correct | generator_error | parametric | retrieval_error | gen_share |
+|---|---|---|---|---|---|---|---|
+| qwen2.5-1.5b | per-question | ragbm25 | 220 | 53 | 5 | 19 | 73.6% |
+| qwen2.5-1.5b | global | ragbm25global | 201 | 63 | 8 | 25 | 71.6% |
+| qwen2.5-1.5b | per-question | ragrerank | 233 | 52 | 3 | 9 | 85.2% |
+| qwen2.5-1.5b | global | ragrerankglobal | 224 | 57 | 3 | 13 | 81.4% |
+| qwen3-4b | per-question | ragbm25 | 232 | 41 | 12 | 12 | 77.4% |
+| qwen3-4b | global | ragbm25global | 226 | 38 | 11 | 22 | 63.3% |
+| qwen3-4b | per-question | ragrerank | 248 | 37 | 6 | 6 | 86.0% |
+| qwen3-4b | global | ragrerankglobal | 243 | 38 | 6 | 10 | 79.2% |
+
+Table 5, TEST (counts, vs closed-book, same model):
+
+| Model | Cond | both_right | helps | hurts | both_wrong | net helps - hurts |
+|---|---|---|---|---|---|---|
+| qwen2.5-1.5b | ragbm25global | 90 | 119 | 19 | 69 | +100 (+33.7%) |
+| qwen2.5-1.5b | ragrerankglobal | 94 | 133 | 15 | 55 | +118 (+39.7%) |
+| qwen3-4b | ragbm25global | 130 | 107 | 15 | 45 | +92 (+31.0%) |
+| qwen3-4b | ragrerankglobal | 130 | 119 | 15 | 33 | +104 (+35.0%) |
+
+Distractors: generator error rate among in-context questions (n = question count):
+
+| Split | Model | Cond | all own: n | all own: rate | mixed: n | mixed: rate |
+|---|---|---|---|---|---|---|
+| test | qwen2.5-1.5b | ragbm25global | 76 | 18.4% | 188 | 26.1% |
+| test | qwen2.5-1.5b | ragrerankglobal | 108 | 18.5% | 173 | 21.4% |
+| test | qwen3-4b | ragbm25global | 76 | 11.8% | 188 | 15.4% |
+| test | qwen3-4b | ragrerankglobal | 108 | 14.8% | 173 | 12.7% |
+| val1000 | qwen2.5-1.5b | ragbm25global | 173 | 30.1% | 484 | 34.5% |
+| val1000 | qwen2.5-1.5b | ragrerankglobal | 230 | 30.9% | 569 | 35.9% |
+| val1000 | qwen3-4b | ragbm25global | 173 | 30.6% | 484 | 27.5% |
+| val1000 | qwen3-4b | ragrerankglobal | 230 | 22.2% | 569 | 26.7% |
+
+- VAL-1000 Tables 4 and 5 are in `results/analysis_global_v4.json`. VAL-1000 global in-context rate is 65.7 (BM25) / 79.9 (rerank).
+- Findings: for the 4B model the scope loss is on the retrieval side: retrieval errors rise (12 -> 22 BM25, 6 -> 10 rerank) while generator errors do not (41 -> 38, 37 -> 38). For the 1.5B model both rise (generator 53 -> 63 / 52 -> 57, retrieval 19 -> 25 / 9 -> 13), which fits its EM loss being larger than the Recall@5 drop (-5.4 vs -3.0). Net helps - hurts stays at +31 to +40% of TEST questions in the global scope.
+- Distractors: for 1.5B the mixed group has the higher generator error rate in all four runs (+7.6 / +2.9 points on TEST, +4.4 / +5.0 on VAL-1000, BM25 / rerank); for 4B there is no consistent direction (+3.6 / -2.1 on TEST, -3.2 / +4.5 on VAL-1000). Descriptive only, not causal: the groups select themselves (a question gets a mixed top-5 when other articles match its words, which may also make it harder), n is small (76-230 in the all-own groups), and no significance test was run.
+- Note: not every global loss is a distractor effect. Example (TEST, 1.5B): "Who composed the ballet 'Swan Lake'?" is right with per-question BM25 but wrong with global BM25 (Georges Jacoby) although own_top5 = 5 and first_hit = 2: the global IDF reorders the passages within the question's own article too, so the top-5 differs even without foreign passages.
+- Checks: per-question EM means reproduce `qa_global_v4.json` and `qa_v4.json`; TEST in-context rate equals the global Recall@5 (88.89 BM25, 94.61 rerank); (helps - hurts)/n equals EM(global) - EM(CB) everywhere; the two distractor groups add up to Table 4's correct + generator_error.
