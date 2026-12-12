@@ -364,3 +364,31 @@ TEST (n = 297, `results/judge_j1.json`; EM1&J0 / EM0&J1 are question counts):
 
 - Findings: scope loss (global - per-question) by judge accuracy is 1.5B BM25 -4.71, rerank -3.37; 4B BM25 +0.34, rerank -1.01, vs by EM -5.39, -3.03, -2.36, -1.68. The judge shrinks the 4B BM25 loss to zero; for 1.5B the loss remains. EM1&J0 over all 12 runs: 64 cases, the same 16 questions as on the 8 per-question runs.
 - Note: 4B BM25-global has the most EM0&J1 cases (23), so its judge gain rests on judge-only acceptances; how accurate the judge is will be measured against the manual labels (Table 6).
+
+## 2026-12-12 – Bootstrap for the global corpus runs (notebooks/18_bootstrap_global.ipynb, commit 6c2bb8f)
+
+- Setup: as in 10: TEST (297), per-question EM/F1 from the official scorer, 1000 percentile-bootstrap resamples, seed 0, 95% CI; paired bootstrap for differences, significant = CI excludes 0. The 8 per-question CIs reproduce `results/bootstrap_v4.json`. Output `results/bootstrap_global_v4.json`.
+
+TEST, global runs:
+
+| Model | Cond | EM [95% CI] | F1 [95% CI] |
+|---|---|---|---|
+| qwen2.5-1.5b | ragbm25global | 70.37 [65.32, 75.42] | 76.14 [71.93, 80.43] |
+| qwen2.5-1.5b | ragrerankglobal | 76.43 [71.38, 81.14] | 82.36 [78.18, 86.43] |
+| qwen3-4b | ragbm25global | 79.80 [75.08, 84.18] | 86.82 [83.13, 90.30] |
+| qwen3-4b | ragrerankglobal | 83.84 [79.80, 87.88] | 89.72 [86.65, 92.53] |
+
+Paired differences, EM [95% CI] (F1 in brackets), * = significant:
+
+| Comparison | qwen2.5-1.5b | qwen3-4b |
+|---|---|---|
+| scope, BM25: ragbm25global - ragbm25 | -5.39 [-10.44, -0.67]* (-5.29 [-9.38, -1.15]*) | -2.36 [-7.07, +1.68] (-1.13 [-4.85, +2.41]) |
+| scope, rerank: ragrerankglobal - ragrerank | -3.03 [-6.40, +0.34] (-3.31 [-6.39, -0.08]*) | -1.68 [-4.72, +1.02] (-1.59 [-4.39, +1.01]) |
+| ragrerankglobal - ragbm25global | +6.06 [+1.68, +10.77]* (+6.21 [+2.49, +10.00]*) | +4.04 [+0.34, +7.74]* (+2.91 [+0.20, +5.79]*) |
+| ragrerankglobal - ragbm25 | +0.67 [-4.04, +5.39] (+0.93 [-3.23, +5.08]) | +1.68 [-2.03, +5.72] (+1.78 [-1.73, +5.19]) |
+| ragbm25global - cb | +33.67 [+26.94, +40.40]* (+33.17 [+26.59, +39.10]*) | +30.98 [+23.91, +37.37]* (+30.41 [+24.48, +36.39]*) |
+| oracle - ragrerankglobal | +7.74 [+3.03, +12.12]* (+7.49 [+3.19, +11.54]*) | +5.05 [+1.68, +8.75]* (+4.62 [+1.57, +7.84]*) |
+
+- 4B - 1.5B: ragbm25global +9.43 [+4.71, +14.48]* (F1 +10.67 [+6.52, +15.02]*), ragrerankglobal +7.41 [+2.69, +12.12]* (F1 +7.37 [+3.34, +11.35]*).
+- Findings: the scope loss is significant only for 1.5B BM25 (EM and F1), plus 1.5B rerank in F1 at the border (upper bound -0.08); none for 4B. Reranking in the global scope is significant for both models in EM too (per-question it was significant only in F1). Global rerank does not differ significantly from per-question BM25. The oracle gap stays significant.
+- Caveat: 28 comparisons, no multiple-testing correction. Borderline results (a CI bound within 0.08-0.67 of 0: 1.5B BM25 scope EM, 1.5B rerank scope EM and F1, 4B rerank-in-global EM and F1) are fragile.
