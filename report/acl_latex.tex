@@ -90,7 +90,12 @@ The output is post-processed minimally: we keep its first non-empty line, strip 
 
 \subsection{Baselines}
 \label{sec:baselines}
-% \cbfull{} and \oracle{}; the empty-oracle case.
+Two baselines bracket the retrieval-augmented runs.
+The \cbfull{} baseline gets the same prompt without any context, so it measures what the generator knows on its own; it is the lower bound.
+The \oracle{} baseline replaces retrieval with the answer-containing passages of the \pqcorpus{} (Section~\ref{sec:chunking}): those among the BM25 top 50 come first, in BM25 order, followed by the remaining ones in article order, and the first $k = 5$ are given to the generator (fewer if the question has fewer such passages).
+If a question has no answer-containing passage at all, the \oracle{} list is empty and the \cb{} prompt is used; this happens for 17 \valk{} questions and no \test{} question.
+The \oracle{} is an upper bound for retrieval rather than for QA: the generator can still answer wrongly from passages that contain the answer.
+Between the two we report the share of the gap closed by a retrieval-augmented run, $(\mathrm{EM}_{\mathrm{RAG}} - \mathrm{EM}_{\mathrm{CB}}) / (\mathrm{EM}_{\mathrm{oracle}} - \mathrm{EM}_{\mathrm{CB}})$.
 
 \subsection{Evaluation}
 \label{sec:eval}
