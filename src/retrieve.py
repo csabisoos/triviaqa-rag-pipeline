@@ -6,7 +6,11 @@ import os
 import shutil
 import time
 
-import bm25s
+# bm25s runs a JAX top-k at import time; JAX on the GPU would preallocate 75% of its memory and starve a later
+# LLM (Colab ships jax with CUDA). Retrieval needs no GPU JAX. Must be set before jax is first imported.
+os.environ.setdefault("JAX_PLATFORMS", "cpu")
+
+import bm25s  # noqa: E402
 
 try:
     from . import data
