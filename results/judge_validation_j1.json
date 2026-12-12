@@ -1,0 +1,186 @@
+{
+  "n": 100,
+  "judge": {
+    "accuracy": 91.0,
+    "kappa": 0.7646443514644353,
+    "confusion": {
+      "human1_judge1": 70,
+      "human1_judge0": 1,
+      "human0_judge1": 8,
+      "human0_judge0": 21
+    }
+  },
+  "em": {
+    "accuracy": 93.0,
+    "kappa": 0.828263002944063,
+    "confusion": {
+      "human1_em1": 68,
+      "human1_em0": 3,
+      "human0_em1": 4,
+      "human0_em0": 25
+    }
+  },
+  "per_annotator": {
+    "A": {
+      "ids": [
+        1,
+        50
+      ],
+      "judge": {
+        "accuracy": 92.0,
+        "kappa": 0.801980198019802,
+        "confusion": {
+          "human1_judge1": 34,
+          "human1_judge0": 1,
+          "human0_judge1": 3,
+          "human0_judge0": 12
+        },
+        "n": 50
+      },
+      "em": {
+        "accuracy": 92.0,
+        "kappa": 0.81651376146789,
+        "confusion": {
+          "human1_em1": 32,
+          "human1_em0": 3,
+          "human0_em1": 1,
+          "human0_em0": 14
+        },
+        "n": 50
+      }
+    },
+    "B": {
+      "ids": [
+        51,
+        100
+      ],
+      "judge": {
+        "accuracy": 90.0,
+        "kappa": 0.7216035634743877,
+        "confusion": {
+          "human1_judge1": 36,
+          "human1_judge0": 0,
+          "human0_judge1": 5,
+          "human0_judge0": 9
+        },
+        "n": 50
+      },
+      "em": {
+        "accuracy": 94.0,
+        "kappa": 0.8407643312101909,
+        "confusion": {
+          "human1_em1": 36,
+          "human1_em0": 0,
+          "human0_em1": 3,
+          "human0_em0": 11
+        },
+        "n": 50
+      }
+    }
+  },
+  "paired_judge_minus_em": {
+    "diff": -2.0,
+    "low": -7.000000000000001,
+    "high": 3.0,
+    "significant": false,
+    "n_boot": 1000,
+    "seed": 0,
+    "alpha": 0.05
+  },
+  "disagreements": {
+    "judge": [
+      14,
+      26,
+      27,
+      38,
+      51,
+      54,
+      57,
+      64,
+      68
+    ],
+    "em": [
+      12,
+      14,
+      38,
+      44,
+      54,
+      64,
+      68
+    ]
+  },
+  "sensitivity": {
+    "slips": {
+      "corrected_ids": [
+        54,
+        68
+      ],
+      "judge": {
+        "accuracy": 93.0,
+        "kappa": 0.8114224137931035,
+        "confusion": {
+          "human1_judge1": 72,
+          "human1_judge0": 1,
+          "human0_judge1": 6,
+          "human0_judge0": 21
+        }
+      },
+      "em": {
+        "accuracy": 95.0,
+        "kappa": 0.8746238716148445,
+        "confusion": {
+          "human1_em1": 70,
+          "human1_em0": 3,
+          "human0_em1": 2,
+          "human0_em0": 25
+        }
+      },
+      "paired_judge_minus_em": {
+        "diff": -2.0,
+        "low": -7.000000000000001,
+        "high": 3.0,
+        "significant": false,
+        "n_boot": 1000,
+        "seed": 0,
+        "alpha": 0.05
+      }
+    },
+    "slips_and_rule": {
+      "corrected_ids": [
+        14,
+        54,
+        64,
+        68
+      ],
+      "judge": {
+        "accuracy": 95.0,
+        "kappa": 0.861111111111111,
+        "confusion": {
+          "human1_judge1": 74,
+          "human1_judge0": 1,
+          "human0_judge1": 4,
+          "human0_judge0": 21
+        }
+      },
+      "em": {
+        "accuracy": 97.0,
+        "kappa": 0.923076923076923,
+        "confusion": {
+          "human1_em1": 72,
+          "human1_em0": 3,
+          "human0_em1": 0,
+          "human0_em0": 25
+        }
+      },
+      "paired_judge_minus_em": {
+        "diff": -2.0,
+        "low": -7.000000000000001,
+        "high": 3.0,
+        "significant": false,
+        "n_boot": 1000,
+        "seed": 0,
+        "alpha": 0.05
+      }
+    }
+  }
+}

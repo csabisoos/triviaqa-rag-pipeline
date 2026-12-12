@@ -392,3 +392,40 @@ Paired differences, EM [95% CI] (F1 in brackets), * = significant:
 - 4B - 1.5B: ragbm25global +9.43 [+4.71, +14.48]* (F1 +10.67 [+6.52, +15.02]*), ragrerankglobal +7.41 [+2.69, +12.12]* (F1 +7.37 [+3.34, +11.35]*).
 - Findings: the scope loss is significant only for 1.5B BM25 (EM and F1), plus 1.5B rerank in F1 at the border (upper bound -0.08); none for 4B. Reranking in the global scope is significant for both models in EM too (per-question it was significant only in F1). Global rerank does not differ significantly from per-question BM25. The oracle gap stays significant.
 - Caveat: 28 comparisons, no multiple-testing correction. Borderline results (a CI bound within 0.08-0.67 of 0: 1.5B BM25 scope EM, 1.5B rerank scope EM and F1, 4B rerank-in-global EM and F1) are fragile.
+
+## 2026-12-12 – Judge validation against manual labels (Table 6) (notebooks/19_judge_validation.ipynb, commits 15bf0fc and e1dd2cd)
+
+- Setup: 100 random TEST outputs (unique (model, cond, qid) triples, `random.Random(0)`, drawn in 14), 50 per annotator (A: ids 1-50, B: ids 51-100), labelled 1/0 by hand blind to EM, judge verdict, model and condition. No overlap between the annotators, so no inter-annotator κ. Reference = manual label; judge None counts as 0 (there were none). Cohen's κ via `evaluate.cohen_kappa`; paired bootstrap on the per-item agreement vectors (1000 resamples, seed 0, 95% CI). Output `results/judge_validation_j1.json`; labels in `results/annotation/` (71 of 100 labelled correct).
+
+Main result (blind labels, n = 100):
+
+| metric | accuracy | κ |
+|---|---|---|
+| judge j1 | 91.0 | 0.765 |
+| EM | 93.0 | 0.828 |
+
+| human \ judge | 1 | 0 |
+|---|---|---|
+| 1 | 70 | 1 |
+| 0 | 8 | 21 |
+
+| human \ EM | 1 | 0 |
+|---|---|---|
+| 1 | 68 | 3 |
+| 0 | 4 | 25 |
+
+- Paired bootstrap, agreement with the human label, judge - EM: -2.0 [-7.0, +3.0], not significant.
+- Per annotator (descriptive, n = 50 each): A judge 92.0 / κ 0.802, EM 92.0 / κ 0.817; B judge 90.0 / κ 0.722, EM 94.0 / κ 0.841.
+- Disagreements: judge != human ids 14, 26, 27, 38, 51, 54, 57, 64, 68; EM != human ids 12, 14, 38, 44, 54, 64, 68.
+- The judge is lenient: 8 of its 9 disagreements are false positives (human 0, judge 1). 4 of them (54, 68, 64, 14) are the label errors of the sensitivity check below; the other 4 are genuine leniency: too general (27 'Napoleonic Wars' for Peninsular War, 51 'a spiral galaxy'), several answers (26 '"business" or "busyness"'), related concept (57 'Sails' for Wind). Its one false negative is 38 ('Fungi' for Mushroom, human 1, EM also 0).
+- EM's 3 misses (human 1, EM 0) are 12 'Luteinizing hormone (LH)', 44 'brown bear' and 38 'Fungi'; the first two are real paraphrases that the judge accepts.
+- Sensitivity (not blind: only the disagreeing rows were looked at again after the key was opened; supplement only): 2 clear label slips (ids 54, 68: prediction equals the gold answer letter for letter, label 0) and 2 labels against the labelling rule (ids 64 'Fleet Street', 14 'Livingston F.C': a qualifying word does not matter) corrected to 1.
+
+| variant | judge acc | judge κ | EM acc | EM κ | judge - EM [95% CI] |
+|---|---|---|---|---|---|
+| blind (main) | 91.0 | 0.765 | 93.0 | 0.828 | -2.0 [-7.0, +3.0] |
+| slips (54, 68) | 93.0 | 0.811 | 95.0 | 0.875 | -2.0 [-7.0, +3.0] |
+| slips_and_rule (54, 68, 64, 14) | 95.0 | 0.861 | 97.0 | 0.923 | -2.0 [-7.0, +3.0] |
+
+- Judge - EM stays -2.0 [-7.0, +3.0] in all variants (every corrected item had judge = EM = 1, so each correction adds one agreement to both and cancels in the difference).
+- Conclusion: the judge does not agree with humans better than EM (κ substantial on the blind labels, almost perfect after the corrections; EM almost perfect throughout). EM stays the primary metric; the judge is reported as a secondary metric together with this validation. Caveat: the judge (Qwen3-4B-Instruct-2507) is the same model as the larger generator, so it judges its own outputs (self-judging).
