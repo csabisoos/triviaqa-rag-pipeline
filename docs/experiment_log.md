@@ -348,3 +348,19 @@ Distractors: generator error rate among in-context questions (n = question count
 - Distractors: for 1.5B the mixed group has the higher generator error rate in all four runs (+7.6 / +2.9 points on TEST, +4.4 / +5.0 on VAL-1000, BM25 / rerank); for 4B there is no consistent direction (+3.6 / -2.1 on TEST, -3.2 / +4.5 on VAL-1000). Descriptive only, not causal: the groups select themselves (a question gets a mixed top-5 when other articles match its words, which may also make it harder), n is small (76-230 in the all-own groups), and no significance test was run.
 - Note: not every global loss is a distractor effect. Example (TEST, 1.5B): "Who composed the ballet 'Swan Lake'?" is right with per-question BM25 but wrong with global BM25 (Georges Jacoby) although own_top5 = 5 and first_hit = 2: the global IDF reorders the passages within the question's own article too, so the top-5 differs even without foreign passages.
 - Checks: per-question EM means reproduce `qa_global_v4.json` and `qa_v4.json`; TEST in-context rate equals the global Recall@5 (88.89 BM25, 94.61 rerank); (helps - hurts)/n equals EM(global) - EM(CB) everywhere; the two distractor groups add up to Table 4's correct + generator_error.
+
+## 2026-12-12 – Judge j1 on the global runs (notebooks/14_judge.ipynb)
+
+- Setup: the same j1 judge (unchanged prompt and few-shot examples) re-run with the 4 global TEST runs added; the 8 earlier runs in `results/judge_j1.json` are unchanged. 0 unparsed.
+
+TEST (n = 297, `results/judge_j1.json`; EM1&J0 / EM0&J1 are question counts):
+
+| model | cond | EM | judge acc | EM1&J0 | EM0&J1 |
+|---|---|---|---|---|---|
+| qwen2.5-1.5b | ragbm25global | 70.37 | 74.07 | 3 | 14 |
+| qwen2.5-1.5b | ragrerankglobal | 76.43 | 81.14 | 3 | 17 |
+| qwen3-4b | ragbm25global | 79.80 | 86.20 | 4 | 23 |
+| qwen3-4b | ragrerankglobal | 83.84 | 88.22 | 7 | 20 |
+
+- Findings: scope loss (global - per-question) by judge accuracy is 1.5B BM25 -4.71, rerank -3.37; 4B BM25 +0.34, rerank -1.01, vs by EM -5.39, -3.03, -2.36, -1.68. The judge shrinks the 4B BM25 loss to zero; for 1.5B the loss remains. EM1&J0 over all 12 runs: 64 cases, the same 16 questions as on the 8 per-question runs.
+- Note: 4B BM25-global has the most EM0&J1 cases (23), so its judge gain rests on judge-only acceptances; how accurate the judge is will be measured against the manual labels (Table 6).
