@@ -58,7 +58,7 @@
     Shared & 138.0 & 116.9 \\
     \bottomrule
   \end{tabular}
-  \caption{Reranker cost: cross-encoder time per question (ms) over the BM25 top 50, as recorded in results/.}
+  \caption{Reranker cost: cross-encoder time per question (ms) over the BM25 top 50.}
   \label{tab:cost}
 \end{table}
 
@@ -82,7 +82,7 @@
     \qwenlarge{} & \ragrr{} (shared) & 243 & 38 & 6 & 10 & 119 & 15 & +104 \\
     \bottomrule
   \end{tabular}
-  \caption{Error sources and retrieval vs.\ \cb{} on \test{} (question counts, n = 297). Generator err.: the answer is in the top-5 passages but EM is 0; parametric: correct without the answer in the top 5; retrieval err.: wrong and the answer is not in the top 5. Helps: \cb{} wrong, RAG right; hurts: \cb{} right, RAG wrong; net = helps $-$ hurts.}
+  \caption{Error sources and retrieval vs.\ \cb{} on \test{} (question counts, n = 297). Correct: EM is 1 and the answer is in the top-5 passages; generator err.: the answer is in the top-5 passages but EM is 0; parametric: correct without the answer in the top 5; retrieval err.: wrong and the answer is not in the top 5. Helps: \cb{} wrong, RAG right; hurts: \cb{} right, RAG wrong; net = helps $-$ hurts.}
   \label{tab:errors}\label{tab:cbrag}
 \end{table*}
 

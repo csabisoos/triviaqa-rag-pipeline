@@ -151,7 +151,7 @@ The cross-encoder costs about 0.1\,s per question on a T4 GPU (Table~\ref{tab:co
 \subsection{Question answering}
 \label{sec:res-qa}
 For both models, \test{} EM follows \cb{} $<$ \ragbm{} $<$ \ragrr{} $<$ \oracle{} (Table~\ref{tab:qa}).
-Retrieval gives the largest gain: \ragbm{} adds 39.1 EM to \cb{} for \qwensmall{} and 33.3 for \qwenlarge{}, both significant (Table~\ref{tab:paired}).
+Retrieval gives the largest gain: \ragbm{} adds 39.1 EM to \cb{} for \qwensmall{} and 33.3 for \qwenlarge{}, both significant (Table~\ref{tab:paired} in the appendix).
 Reranking adds a further 3.7 and 3.4 EM, which is not significant in EM, although the F1 gain is.
 The \oracle{} is still 4.7 and 3.4 EM above \ragrr{}; this difference is significant but small, and its lower bound is +0.7.
 With the gap measure of Section~\ref{sec:baselines}, \ragbm{} closes 82\% (\qwensmall{}) and 83\% (\qwenlarge{}) of the \cb{}--\oracle{} gap, and \ragrr{} 90\% and 92\%.
@@ -184,7 +184,7 @@ In both hurts the answer string is in the top-1 passage, yet the model takes a d
 \label{sec:res-scope}
 In the \sharedcorpus{}, retrieval is worse at every $k$ (Table~\ref{tab:retrieval}): BM25 Recall@5 drops from 91.9 to 88.9 on \test{} and from 80.3 to 76.0 on VAL, and only 62.8\% (\test{}) and 55.6\% (VAL) of the BM25 top-5 passages come from the question's own articles.
 The reranker is worth more here: it adds 5.7 (\test{}) and 10.7 (VAL) points of Recall@5, against 4.1 and 8.8 in the \pqcorpus{}, and shared rerank (94.6 on \test{}) is above per-question BM25 (91.9).
-In EM, the loss from the shared scope is significant only for \qwensmall{} with BM25 ($-$5.4; Table~\ref{tab:paired}); for \qwenlarge{} and with reranking it is small and not significant.
+In EM, the loss from the shared scope is significant only for \qwensmall{} with BM25 ($-$5.4; Table~\ref{tab:paired}, appendix); for \qwenlarge{} and with reranking it is small and not significant.
 Shared rerank and per-question BM25 do not differ significantly for either model, so the reranker roughly recovers what the shared scope takes away.
 In the \sharedcorpus{}, reranking also gives a significant EM gain for both models (+6.1 for \qwensmall{}, +4.0 for \qwenlarge{}), which it did not in the \pqcorpus{}.
 

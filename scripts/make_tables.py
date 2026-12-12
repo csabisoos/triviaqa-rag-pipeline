@@ -103,7 +103,7 @@ def t_cost(r):
         if d is None or any("ms_per_question" not in d[s] for s in ("test", "val")):
             return None
         rows.append(" & ".join([name, f1d(d["test"]["ms_per_question"]), f1d(d["val"]["ms_per_question"])]))
-    caption = "Reranker cost: cross-encoder time per question (ms) over the BM25 top 50, as recorded in results/."
+    caption = "Reranker cost: cross-encoder time per question (ms) over the BM25 top 50."
     return table("cost", caption, "lrr", "Corpus & \\test{} & VAL", rows)
 
 
@@ -132,7 +132,7 @@ def t_errors(r):
     head = (" & & \\multicolumn{4}{c}{Error source} & \\multicolumn{3}{c}{vs.\\ \\cb{}} \\\\\n"
             "    \\cmidrule(lr){3-6} \\cmidrule(lr){7-9}\n"
             "    Model & Condition & Correct & Generator err. & Parametric & Retrieval err. & Helps & Hurts & Net")
-    caption = ("Error sources and retrieval vs.\\ \\cb{} on \\test{} (question counts, n = 297). Generator err.: "
+    caption = ("Error sources and retrieval vs.\\ \\cb{} on \\test{} (question counts, n = 297). Correct: EM is 1 and the answer is in the top-5 passages; generator err.: "
                "the answer is in the top-5 passages but EM is 0; parametric: correct without the answer in the top 5; "
                "retrieval err.: wrong and the answer is not in the top 5. Helps: \\cb{} wrong, RAG right; "
                "hurts: \\cb{} right, RAG wrong; net = helps $-$ hurts.")
