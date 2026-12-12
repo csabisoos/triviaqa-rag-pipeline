@@ -124,7 +124,9 @@ The two annotators labelled disjoint halves, so we cannot measure their agreemen
 
 \subsection{Retrieval}
 \label{sec:res-retrieval}
-% Table 1 + reranker cost (Table 3).
+The reranker helps most at the top of the ranking (Table~\ref{tab:retrieval}, \pqcorpus{}): on \test{}, Recall@1 rises from 66.7 to 81.5 and Recall@5 from 91.9 to 96.0; on VAL, Recall@5 rises from 80.3 to 89.1.
+Recall@50 is the same with and without reranking (99.7 on \test{}, 97.0 on VAL), but this follows from the setup, not from the data: the reranker only reorders the BM25 top 50.
+The cross-encoder costs about 0.1\,s per question on a T4 GPU (Table~\ref{tab:cost}), which is cheap for these gains.
 
 \subsection{Question answering}
 \label{sec:res-qa}
