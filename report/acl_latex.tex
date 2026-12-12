@@ -212,7 +212,15 @@ Further work should therefore start with the generator, for example a larger mod
 
 \section*{Limitations}
 % Required by the ACL template.
-% Limits: per-question scope; the shared corpus is not the full Wikipedia; \valk{}; self-judging judge; BM25 only.
+\begin{itemize}
+\item Our main setting is the \pqcorpus{}, which is easier than real open-domain retrieval, and the \sharedcorpus{} is still only 9{,}116 articles, not the full Wikipedia.
+\item Answer generation was run on \valk{}, not on all of VAL, and \test{} has only 297 questions, so the 95\% CIs of \test{} EM are wide (half-widths of about 3 to 6 points, Table~\ref{tab:qa}); smaller differences, such as the EM gain of reranking, are therefore not significant.
+\item We use one prompt, greedy decoding and a single run per configuration, and the paired bootstrap tests have no multiple-testing correction.
+\item The judge is \qwenlarge{}, the same model as the larger generator, so it also grades its own outputs, and it is lenient.
+\item The manual labels cover only 100 outputs with one annotator per item, and the four label corrections were not blind.
+\item The generator-error count is an upper bound: the answer string can occur in a passage by chance, and a correct answer that is not among the gold aliases counts as an EM error.
+\item BM25 is the only first-stage retriever (no dense retriever), and the analysis of distracting passages is descriptive, without a significance test.
+\end{itemize}
 
 \bibliography{custom}
 
