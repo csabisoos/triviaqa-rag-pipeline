@@ -205,10 +205,14 @@ For example, the judge erases the scope loss of \qwenlarge{} with \ragbm{} (+0.3
 
 \section{Conclusions}
 \label{sec:conclusions}
-% 3-5 sentences: what worked; limits (per-question scope; the shared corpus is not the full Wikipedia, \valk{}, self-judging judge, BM25 only).
+Retrieval is what makes the small generators useful: both \ragbm{} and \ragrr{} close most of the gap between \cb{} and the \oracle{}.
+The reranker improves recall at the top of the ranking, and in the \sharedcorpus{} it roughly recovers what the wider scope takes away.
+The bottleneck is now the generator: for most wrong answers the answer is already in the top 5 passages, and the remaining gap to the \oracle{} is small.
+Further work should therefore start with the generator, for example a larger model or a better prompt, and only then turn to retrieval, where a dense retriever \citep{karpukhin-etal-2020-dense} and the full Wikipedia as corpus would show whether our results carry over to real open-domain QA.
 
 \section*{Limitations}
 % Required by the ACL template.
+% Limits: per-question scope; the shared corpus is not the full Wikipedia; \valk{}; self-judging judge; BM25 only.
 
 \bibliography{custom}
 
