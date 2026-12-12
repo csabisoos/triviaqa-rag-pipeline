@@ -151,7 +151,13 @@ Among these questions, \qwensmall{} still answers 21--25\% correctly from its ow
 Retrieval helps far more often than it hurts (Table~\ref{tab:errors}, \pqcorpus{}): for \qwensmall{} with \ragbm{}, 130 questions go from wrong in \cb{} to right with retrieval and 14 the other way.
 Over the four per-question runs, retrieval helps on 112--143 questions and hurts on 13--16 (4.4--5.4\% of \test{}).
 Hurts do not vanish even with \oracle{} passages (12 for \qwensmall{}, 9 for \qwenlarge{}).
-\todo{2--3 one-line examples (question, gold, \cb{} answer, RAG answer), one helps and one hurts, from the cases cell of notebooks/09\_analysis.ipynb; the notebook is saved without outputs, so re-run it in Colab}
+Examples from \qwenlarge{} with \ragbm{} on \test{} (gold; \cb{} answer $\rightarrow$ RAG answer):
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Helps. ``At which English racecourse would you see the Hennessy Gold Cup?'' (Newbury; Aintree $\rightarrow$ Newbury).
+\item Hurts. ``What do we call the vegetable called the rutabaga in America?'' (Swede; Swede $\rightarrow$ turnips).
+\item Hurts. ``To whom was Bob Dylan supposed to be singing It Ain't Me Babe?'' (Joan Baez; Joan Baez $\rightarrow$ June Carter).
+\end{itemize}
+In both hurts the answer string is in the top-1 passage, yet the model takes a different name from the context.
 
 \subsection{Retrieval scope: per-question vs.\ shared corpus}
 \label{sec:res-scope}
