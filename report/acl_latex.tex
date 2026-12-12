@@ -61,13 +61,13 @@ An LLM judge, validated on 100 manually labelled outputs, does not agree with th
 Open-domain question answering (ODQA) asks a system to answer factoid questions from a large knowledge source such as Wikipedia.
 A small language model can answer some of these questions from what it learned in training, but it cannot store every fact.
 The classic answer is a retriever--reader pipeline \citep{karpukhin-etal-2020-dense}: a retriever finds passages relevant to the question, and a reader extracts the answer from them.
-In retrieval-augmented generation (RAG), the reader is a generative language model that gets the retrieved passages together with the question \citep{lewis2021retrievalaugmentedgenerationknowledgeintensivenlp,gao2024retrievalaugmentedgenerationlargelanguage}.
+In retrieval-augmented generation (RAG), the reader is a generative language model that gets the retrieved passages together with the question \citep{NEURIPS2020_6b493230,gao2024retrievalaugmentedgenerationlargelanguage}.
 We study this setup on TriviaQA \citep{joshi-etal-2017-triviaqa}, trivia questions written by trivia enthusiasts and paired with independently gathered evidence documents, of which we use the Wikipedia articles.
 
 We build a two-stage retriever, BM25 followed by a cross-encoder reranker, and pass the top 5 passages to two small instruction-tuned generators, \qwensmall{} and \qwenlarge{}.
 A \cbfull{} baseline without context and an \oracle{} baseline with answer-containing passages bound the retrieval-augmented runs from below and above.
 We score the answers with the official TriviaQA scorer and with an LLM judge, which we validate against 100 manually labelled outputs.
-Following feedback at the poster session, we also compare the \pqcorpus{}, which holds only the question's own evidence articles, with a \sharedcorpus{} built from the articles of all questions.
+Following feedback at the poster session, we also compare the \pqcorpus{}, which holds only the question's own evidence articles, with a \sharedcorpus{} built from the articles of all VAL and \test{} questions.
 Retrieval gives the largest gain: on \test{}, \ragbm{} adds 39.1 EM to \cb{} for \qwensmall{} and 33.3 for \qwenlarge{}.
 The reranker raises Recall@5 from 91.9 to 96.0, but its EM gain is not significant, and most remaining errors are generator errors: the answer is in the top 5 passages and the model still misses it.
 In the \sharedcorpus{}, the reranker roughly recovers what the wider scope takes away.
@@ -128,7 +128,7 @@ Retrieval is scored with Recall@$k$, the share of questions with at least one an
 For \test{} we give 95\% percentile-bootstrap confidence intervals (1{,}000 resamples, seed 0).
 We call a difference between two runs significant only if the 95\% interval of a paired bootstrap, which resamples the same questions for both runs, excludes zero; we apply no correction for multiple testing, so some of the many comparisons may be significant by chance.
 
-As a second metric, an LLM judge \citep{zheng2023judgingllmasajudgemtbenchchatbot}, following the Hugging Face LLM-as-a-judge cookbook \citep{roucher-hf-llm-judge}, decides whether a prediction names the same entity or value as the gold answer.
+As a second metric, an LLM judge \citep{NEURIPS2023_91f18a12}, following the Hugging Face LLM-as-a-judge cookbook \citep{roucher-hf-llm-judge}, decides whether a prediction names the same entity or value as the gold answer.
 The judge is \qwenlarge{} with greedy decoding; it sees the question, the gold answer, at most 15 of its aliases and the prediction, and answers CORRECT or INCORRECT after three invented few-shot examples; an unparsable output counts as incorrect.
 The judge is the same model as the larger generator, so it also grades its own outputs.
 
