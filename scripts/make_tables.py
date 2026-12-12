@@ -56,7 +56,7 @@ def table(label, caption, colspec, head, body, wide=False):
 def t_retrieval(r):
     runs = [("Per-question BM25", "retrieval_bm25.json"), ("Per-question rerank", "retrieval_rerank.json"),
             ("Shared BM25", "retrieval_bm25global.json"), ("Shared rerank", "retrieval_rerankglobal.json")]
-    ks = (1, 5, 20, 50)
+    ks = (1, 5, 10, 50)
     body = []
     for name, fname in runs:
         d = load(fname, r)

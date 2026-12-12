@@ -46,6 +46,8 @@ def test_make_tables():
     assert f"{em:.1f} [" in _row(tex, r"\qwenlarge{} & \ragrr{} &")
     r5 = _load("retrieval_bm25global.json")["test"]["recall@5"]
     assert _row(tex, "Shared BM25 &").split(" & ")[2] == f"{r5:.1f}"
+    r10 = _load("retrieval_bm25global.json")["test"]["recall@10"]
+    assert _row(tex, "Shared BM25 &").split(" & ")[3] == f"{r10:.1f}"
     t4 = _load("analysis_v4.json")["qwen2.5-1.5b"]["ragbm25"]["test"]["table4"]
     t5 = _load("analysis_v4.json")["qwen2.5-1.5b"]["ragbm25"]["test"]["table5"]
     cells = _row(tex, r"\qwensmall{} & \ragbm{} & " + str(t4["correct"])).split(" & ")
