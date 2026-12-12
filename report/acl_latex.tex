@@ -37,10 +37,10 @@
 \title{Retrieval-Augmented QA on TriviaQA with BM25, a Reranker and Small LLMs}
 
 \author{Patrik Dam \\
-  Affiliation / Address line 1 \\
+  University of the Basque Country UPV/EHU \\
   \texttt{email@domain} \\\And
   Csaba Soós \\
-  Affiliation / Address line 1 \\
+  University of the Basque Country UPV/EHU \\
   \texttt{email@domain} \\}
 
 \begin{document}
@@ -88,8 +88,8 @@ The same $k$ is used for every retrieval-augmented and \oracle{} run.
 
 \subsection{Generators and prompt}
 \label{sec:generators}
-We use two instruction-tuned generators, \qwensmall{} and \qwenlarge{}, run with Hugging Face \texttt{transformers} (5.24.0) in fp16 on a single T4 GPU, with greedy decoding and at most 32 new tokens.
-Both models get the same chat prompt (version v4) in every condition: a system instruction to answer with a short phrase of at most five words, without a sentence or explanation, and to answer from the model's own knowledge if the context does not contain the answer, followed by five hand-written question--answer pairs not taken from TriviaQA; with retrieval, the $k$ passages are placed before the question (Appendix~\ref{sec:prompt}).
+We use two instruction-tuned generators, \qwensmall{} and \qwenlarge{}, run with Hugging Face \texttt{transformers} 5.24 in fp16 on a single T4 GPU, with greedy decoding and at most 32 new tokens.
+Both models get the same chat prompt (version v4) in every condition: a system instruction to answer with a short phrase of at most five words, without a sentence or explanation, and to answer from the model's own knowledge if the context does not contain the answer, followed by five hand-written question--answer pairs not taken from our VAL or \test{} questions; with retrieval, the $k$ passages are placed before the question (Appendix~\ref{sec:prompt}).
 The output is post-processed minimally: we keep its first non-empty line, strip surrounding whitespace and drop one trailing period.
 
 \subsection{Baselines}
@@ -113,7 +113,7 @@ The judge is \qwenlarge{} with greedy decoding; it sees the question, the gold a
 The judge is the same model as the larger generator, so it also grades its own outputs.
 
 To validate the judge, we drew 100 random \test{} outputs (model, condition and question); each of the two authors labelled 50 of them as correct or incorrect, blind to EM, the judge verdict, the model and the condition.
-\todo{joint decision on uncertain items: not recorded in results/annotation (all notes empty) or in the experiment log}
+No item was marked as uncertain, so every label comes from a single annotator.
 We compare the judge and EM with these labels by accuracy and Cohen's $\kappa$, interpreted on the scale of \citet{landis-koch-1977}.
 The two annotators labelled disjoint halves, so we cannot measure their agreement with each other.
 
