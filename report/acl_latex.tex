@@ -52,7 +52,21 @@
 
 \section{Introduction}
 \label{sec:intro}
-% ODQA and RAG briefly; the task; what we did (BM25 + reranker + 2 LLMs + 2 baselines + judge); main result in one sentence. ~0.5 p.
+Open-domain question answering (ODQA) asks a system to answer factoid questions from a large knowledge source such as Wikipedia.
+A small language model can answer some of these questions from what it learned in training, but it cannot store every fact.
+The classic answer is a retriever--reader pipeline \citep{karpukhin-etal-2020-dense}: a retriever finds passages relevant to the question, and a reader extracts the answer from them.
+In retrieval-augmented generation (RAG), the reader is a generative language model that gets the retrieved passages together with the question \citep{lewis2021retrievalaugmentedgenerationknowledgeintensivenlp,gao2024retrievalaugmentedgenerationlargelanguage}.
+We study this setup on TriviaQA \citep{joshi-etal-2017-triviaqa}, trivia questions written by trivia enthusiasts and paired with independently gathered evidence documents, of which we use the Wikipedia articles.
+
+We build a two-stage retriever, BM25 followed by a cross-encoder reranker, and pass the top 5 passages to two small instruction-tuned generators, \qwensmall{} and \qwenlarge{}.
+A \cbfull{} baseline without context and an \oracle{} baseline with answer-containing passages bound the retrieval-augmented runs from below and above.
+We score the answers with the official TriviaQA scorer and with an LLM judge, which we validate against 100 manually labelled outputs.
+Following feedback at the poster session, we also compare the \pqcorpus{}, which holds only the question's own evidence articles, with a \sharedcorpus{} built from the articles of all questions.
+Retrieval gives the largest gain: on \test{}, \ragbm{} adds 39.1 EM to \cb{} for \qwensmall{} and 33.3 for \qwenlarge{}.
+The reranker raises Recall@5 from 91.9 to 96.0, but its EM gain is not significant, and most remaining errors are generator errors: the answer is in the top 5 passages and the model still misses it.
+In the \sharedcorpus{}, the reranker roughly recovers what the wider scope takes away.
+The LLM judge does not agree with the human labels better than EM, so EM stays our primary metric.
+% Code and results: \url{https://github.com/csabisoos/triviaqa-rag-pipeline} -- the repo is private (404 without login); make it public before uncommenting.
 
 \section{Methodology}
 \label{sec:method}
@@ -95,7 +109,7 @@ The output is post-processed minimally: we keep its first non-empty line, strip 
 \subsection{Baselines}
 \label{sec:baselines}
 Two baselines bracket the retrieval-augmented runs.
-The \cbfull{} baseline gets the same prompt without any context, so it measures what the generator knows on its own; it is the lower bound.
+The \cb{} baseline gets the same prompt without any context, so it measures what the generator knows on its own; it is the lower bound.
 The \oracle{} baseline replaces retrieval with the answer-containing passages of the \pqcorpus{} (Section~\ref{sec:chunking}): those among the BM25 top 50 come first, in BM25 order, followed by the remaining ones in article order, and the first $k = 5$ are given to the generator (fewer if the question has fewer such passages).
 If a question has no answer-containing passage at all, the \oracle{} list is empty and the \cb{} prompt is used; this happens for 17 \valk{} questions and no \test{} question.
 The \oracle{} is an upper bound for retrieval rather than for QA: the generator can still answer wrongly from passages that contain the answer.
@@ -190,8 +204,6 @@ For example, the judge erases the scope loss of \qwenlarge{} with \ragbm{} (+0.3
 \section*{Limitations}
 % Required by the ACL template.
 
-% In custom.bib but not cited yet (cite in the Introduction): karpukhin-etal-2020-dense,
-% lewis2021retrievalaugmentedgenerationknowledgeintensivenlp, gao2024retrievalaugmentedgenerationlargelanguage.
 \bibliography{custom}
 
 \appendix
