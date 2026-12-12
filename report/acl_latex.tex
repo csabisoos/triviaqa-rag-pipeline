@@ -54,7 +54,11 @@
 
 \subsection{Data and splits}
 \label{sec:data}
-% VAL = first 7900, TEST = 297 verified; \valk{} for generation and why.
+We use the Wikipedia part of TriviaQA RC \citep{joshi-etal-2017-triviaqa}.
+Following the task description, the validation set (VAL) consists of the first 7{,}900 questions of \texttt{wikipedia-train}.
+Because of limited GPU time, answer generation is run only on the first 1{,}000 VAL questions (\valk{}); the only hyperparameter tuned on it is the number of retrieved passages $k$ (Section~\ref{sec:retrieval}).
+The test set (\test{}) contains the 297 questions of the verified Wikipedia dev set.
+\valk{} is harder than the full VAL set: the BM25 top-5 contains the answer for 72.5\% of \valk{} questions, while BM25 Recall@5 on all of VAL is 80.3, so \valk{} and \test{} scores are not directly comparable.
 
 \subsection{Chunking and answer containment}
 \label{sec:chunking}
