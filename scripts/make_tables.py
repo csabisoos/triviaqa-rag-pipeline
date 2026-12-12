@@ -131,12 +131,13 @@ def t_errors(r):
                                     f"{t5['helps'] - t5['hurts']:+d}".replace("-", "$-$")]))
     head = (" & & \\multicolumn{4}{c}{Error source} & \\multicolumn{3}{c}{vs.\\ \\cb{}} \\\\\n"
             "    \\cmidrule(lr){3-6} \\cmidrule(lr){7-9}\n"
-            "    Model & Condition & Correct & Generator err. & Parametric & Retrieval err. & Helps & Hurts & Net")
-    caption = ("Error sources and retrieval vs.\\ \\cb{} on \\test{} (question counts, n = 297). Correct: EM is 1 and the answer is in the top-5 passages; generator err.: "
+            "    Model & Condition & Correct & Gen.\\ err. & Parametric & Retr.\\ err. & Helps & Hurts & Net")
+    caption = ("Error sources and retrieval vs.\\ \\cb{} on \\test{} (question counts, n = 297). Correct: EM is 1 and the answer is in the top-5 passages; gen.\\ err.: "
                "the answer is in the top-5 passages but EM is 0; parametric: correct without the answer in the top 5; "
-               "retrieval err.: wrong and the answer is not in the top 5. Helps: \\cb{} wrong, RAG right; "
+               "retr.\\ err.: wrong and the answer is not in the top 5. Helps: \\cb{} wrong, RAG right; "
                "hurts: \\cb{} right, RAG wrong; net = helps $-$ hurts.")
     tex = table("errors", caption, "llrrrrrrr", head, body, wide=True)
+    tex = tex.replace("\\small\n", "\\small\n  \\setlength{\\tabcolsep}{4pt}\n", 1)  # with the default 6pt the table is wider than the page
     return tex.replace("\\label{tab:errors}", "\\label{tab:errors}\\label{tab:cbrag}")
 
 
