@@ -140,7 +140,11 @@ Retrieval thus helps the smaller model more.
 
 \subsection{Retrieval versus QA}
 \label{sec:res-retr-qa}
-% Table 4.
+Most wrong answers are generator errors, not retrieval errors (Table~\ref{tab:errors}): in the \pqcorpus{}, 74--86\% of the wrong \test{} answers have the answer in the top 5 passages, and the model still misses it.
+Reranking halves the retrieval errors (19 $\rightarrow$ 9 for \qwensmall{}, 12 $\rightarrow$ 6 for \qwenlarge{}) but barely changes the generator errors (53 $\rightarrow$ 52, 41 $\rightarrow$ 37), so the remaining errors lie mostly with the generator.
+The count of generator errors is an upper bound: it includes correct answers that are not among the gold aliases and passages that contain the answer string only by chance.
+The parametric column is small because few questions lack the answer in the top 5 (24 with BM25, 12 with reranking).
+Among these questions, \qwensmall{} still answers 21--25\% correctly from its own knowledge and \qwenlarge{} half.
 
 \subsection{When retrieval helps, is neutral or hurts}
 \label{sec:res-help}
