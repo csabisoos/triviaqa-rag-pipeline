@@ -286,3 +286,20 @@ Recall@k (%), per-question (`results/retrieval_bm25.json`, `results/retrieval_re
 
 - Findings: reranking helps more in the global scope (R@5 +5.7 test / +10.7 val vs +4.0 / +8.8 per-question); global rerank R@5 is above per-question BM25 and 1.3 / 2.4 points below per-question rerank. The own-doc share of the top-5 rises (62.8 -> 71.1, 55.6 -> 61.9), so the reranker filters out part of the passages from other questions' articles. 17 test questions enter the top-5 after reranking (e.g. Smersh: BM25 top-1 from KGB.txt, rerank top-1 from its own Death_to_Spies.txt).
 - Checks: same pid set per question as global BM25; R@50 unchanged (98.7 / 93.5).
+
+## 2026-12-12 – RAG on the global corpus (notebooks/16_global_qa.ipynb, commits f380a1f and 9a886d1)
+
+- Setup: identical to 08 (prompt v4, k = 5, greedy, max_new_tokens 32, batch 16, same splits and official scorer); contexts = first 5 pids of the global BM25 / global rerank rankings, texts from `corpus/global.jsonl`. Every context has 5 passages. OOM fix for the 4B model: `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and JAX on CPU (bm25s import); no effect on the numbers. TEST scores match the official scorer CLI.
+
+EM, per-question (`results/qa_v4.json`) vs global (`results/qa_global_v4.json`):
+
+| model | split | CB | RAG-BM25 | RAG-BM25-global | RAG-rerank | RAG-rerank-global | Oracle |
+|---|---|---|---|---|---|---|---|
+| qwen2.5-1.5b | val1000 | 24.60 | 53.40 | 48.90 | 58.30 | 54.80 | 66.60 |
+| qwen2.5-1.5b | test | 36.70 | 75.76 | 70.37 | 79.46 | 76.43 | 84.18 |
+| qwen3-4b | val1000 | 35.30 | 59.80 | 54.70 | 64.60 | 63.20 | 71.30 |
+| qwen3-4b | test | 48.82 | 82.15 | 79.80 | 85.52 | 83.84 | 88.89 |
+
+Global F1 (BM25-global / rerank-global): test 76.14 / 82.36 for 1.5B, 86.82 / 89.72 for 4B; val1000 55.50 / 62.32 for 1.5B, 62.75 / 71.38 for 4B.
+
+- Findings: the global scope costs 2-5 EM on TEST (BM25 -5.39 / -2.36, rerank -3.03 / -1.68 for 1.5B / 4B); reranking gains more in the global scope (+6.06 / +4.04 EM vs +3.70 / +3.37 per-question); global rerank is above per-question BM25 for both models on both splits. Gap closed (CB -> oracle), global: BM25 71% / 77%, rerank 84% / 87%. The 1.5B model loses more EM than Recall@5 drops (-5.4 vs -3.0), possibly distracting passages from other articles (to be checked with the retrieval-vs-generator split). Significance not tested yet (paired bootstrap next).
