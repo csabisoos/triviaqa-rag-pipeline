@@ -11,8 +11,12 @@
 \usepackage{microtype}
 \usepackage{inconsolata}
 \usepackage{graphicx}
+\usepackage{xcolor}
 \usepackage{booktabs} % tables.tex
 \usepackage{amssymb}  % \checkmark in tables.tex
+
+% Marks a number or fact not yet found in docs/experiment_log.md or results/*.json.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 % ---------------------------------------------------------------------------
 % C2: fixed names. Use these macros everywhere, never retype the names.
@@ -99,7 +103,19 @@ Between the two we report the share of the gap closed by a retrieval-augmented r
 
 \subsection{Evaluation}
 \label{sec:eval}
-% Official scorer, Recall@k, LLM judge + annotation.
+QA is scored with the official TriviaQA scorer: exact match (EM) and token-level F1 against all gold aliases, after its answer normalization.
+Retrieval is scored with Recall@$k$, the share of questions with at least one answer-containing passage (Section~\ref{sec:chunking}) among the top $k$; questions without any such passage count as misses.
+For \test{} we give 95\% percentile-bootstrap confidence intervals (1{,}000 resamples, seed 0).
+We call a difference between two runs significant only if the 95\% interval of a paired bootstrap, which resamples the same questions for both runs, excludes zero; we apply no correction for multiple testing, so some of the many comparisons may be significant by chance.
+
+As a second metric, an LLM judge, following the Hugging Face LLM-as-a-judge cookbook,\footnote{\url{https://huggingface.co/learn/cookbook/en/llm_judge}} decides whether a prediction names the same entity or value as the gold answer.
+The judge is \qwenlarge{} with greedy decoding; it sees the question, the gold answer, at most 15 of its aliases and the prediction, and answers CORRECT or INCORRECT after three invented few-shot examples; an unparsable output counts as incorrect.
+The judge is the same model as the larger generator, so it also grades its own outputs.
+
+To validate the judge, we drew 100 random \test{} outputs (model, condition and question); each of the two authors labelled 50 of them as correct or incorrect, blind to EM, the judge verdict, the model and the condition.
+\todo{joint decision on uncertain items: not recorded in results/annotation (all notes empty) or in the experiment log}
+We compare the judge and EM with these labels by accuracy and Cohen's $\kappa$, interpreted on the scale of \citet{landis-koch-1977}.
+The two annotators labelled disjoint halves, so we cannot measure their agreement with each other.
 
 \section{Results}
 \label{sec:results}
