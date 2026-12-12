@@ -143,7 +143,16 @@ The cross-encoder costs about 0.1\,s per question on a T4 GPU (Table~\ref{tab:co
 
 \subsection{Retrieval scope: per-question vs.\ shared corpus}
 \label{sec:res-scope}
-% \pqcorpus{} vs.\ \sharedcorpus{} rows of Tables 1 and 2: Recall and EM loss, how much the reranker recovers.
+In the \sharedcorpus{}, retrieval is worse at every $k$ (Table~\ref{tab:retrieval}): BM25 Recall@5 drops from 91.9 to 88.9 on \test{} and from 80.3 to 76.0 on VAL, and only 62.8\% (\test{}) and 55.6\% (VAL) of the BM25 top-5 passages come from the question's own articles.
+The reranker is worth more here: it adds 5.7 (\test{}) and 10.7 (VAL) points of Recall@5, against 4.0 and 8.8 in the \pqcorpus{}, and shared rerank (94.6 on \test{}) is above per-question BM25 (91.9).
+In EM, the loss from the shared scope is significant only for \qwensmall{} with BM25 ($-$5.4; Table~\ref{tab:paired}); for \qwenlarge{} and with reranking it is small and not significant.
+Shared rerank and per-question BM25 do not differ significantly for either model, so the reranker roughly recovers what the shared scope takes away.
+In the \sharedcorpus{}, reranking also gives a significant EM gain for both models (+6.1 for \qwensmall{}, +4.0 for \qwenlarge{}), which it did not in the \pqcorpus{}.
+
+Table~\ref{tab:errors} shows where the loss goes.
+For \qwenlarge{} with BM25 it is almost all retrieval error (12 $\rightarrow$ 22), while \qwensmall{} also makes more generator errors (53 $\rightarrow$ 63), that is, it answers wrongly although the answer is in the top 5.
+Passages from other questions' articles may distract the smaller model: among questions with the answer in the top 5, \qwensmall{} has a 2.9 to 7.6 points higher generator error rate when the top 5 is mixed (at least one passage from another article) than when all five come from its own articles, in all four runs (BM25 and rerank, \test{} and \valk{}), while \qwenlarge{} shows no consistent direction.
+This is descriptive only: the groups select themselves (a question whose words match other articles may also be harder), and we ran no significance test.
 
 \subsection{LLM judge}
 \label{sec:res-judge}
