@@ -174,7 +174,14 @@ This is descriptive only: the groups select themselves (a question whose words m
 
 \subsection{LLM judge}
 \label{sec:res-judge}
-% Table 6 + disagreement categories.
+On the 100 manually labelled outputs, the judge agrees with the labels in 91.0\% of cases ($\kappa = 0.765$, substantial) and EM in 93.0\% ($\kappa = 0.828$, almost perfect; Table~\ref{tab:judge}).
+The paired bootstrap difference, judge minus EM, is $-$2.0 [$-$7.0, +3.0], not significant: the judge does not agree with the human labels better than EM does.
+The judge is lenient: 8 of its 9 disagreements are false positives.
+Four of these are genuine leniency, such as answers that are too general (``Napoleonic Wars'' for the Peninsular War, ``a spiral galaxy''), a hedge between two answers (``business'' or ``busyness'') and a related concept (``Sails'' for wind); the other four are errors in our labels (see below).
+EM in turn misses real paraphrases such as ``brown bear'' and ``Luteinizing hormone (LH)'', which the judge accepts.
+After we corrected four label errors (not blind: we looked again only at the disagreeing items), judge accuracy is 95.0 and EM accuracy 97.0, so the difference stays at $-$2.0.
+We therefore keep EM as the primary metric; the judge column of Table~\ref{tab:qa} is biased upwards.
+For example, the judge erases the scope loss of \qwenlarge{} with \ragbm{} (+0.3 judge accuracy against $-$2.4 EM): this run has the most judge-only acceptances (23), so we read it as a sign of the judge's leniency, not as a result.
 
 \section{Conclusions}
 \label{sec:conclusions}
