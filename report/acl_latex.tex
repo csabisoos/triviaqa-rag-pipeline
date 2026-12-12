@@ -82,9 +82,11 @@ We set $k = 5$ on \valk{} with \qwensmall{} and BM25 contexts, comparing $k \in 
 EM was still rising at $k = 5$, the largest value we tried.
 The same $k$ is used for every retrieval-augmented and \oracle{} run.
 
-\subsection{Generators, prompt and choice of $k$}
+\subsection{Generators and prompt}
 \label{sec:generators}
-% \qwensmall{}, \qwenlarge{}
+We use two instruction-tuned generators, \qwensmall{} and \qwenlarge{}, run with Hugging Face \texttt{transformers} (5.24.0) in fp16 on a single T4 GPU, with greedy decoding and at most 32 new tokens.
+Both models get the same chat prompt (version v4) in every condition: a system instruction to answer with a short phrase of at most five words, without a sentence or explanation, and to answer from the model's own knowledge if the context does not contain the answer, followed by five hand-written question--answer pairs not taken from TriviaQA; with retrieval, the $k$ passages are placed before the question (Appendix~\ref{sec:prompt}).
+The output is post-processed minimally: we keep its first non-empty line, strip surrounding whitespace and drop one trailing period.
 
 \subsection{Baselines}
 \label{sec:baselines}
@@ -134,5 +136,22 @@ The same $k$ is used for every retrieval-augmented and \oracle{} run.
 % References: Joshi 2017, Karpukhin 2020 (DPR), Lewis 2020 (RAG), Gao 2023, bm25s,
 % the two models, the cross-encoder, HF judge cookbook -> add them to custom.bib.
 \bibliography{custom}
+
+\appendix
+
+\section{Generator prompt (v4)}
+\label{sec:prompt}
+System message, verbatim:
+\begin{quote}\small
+Answer the question with a short phrase of at most five words, usually a name, place, number or date. Output only the answer: no full sentence, do not repeat the question, no explanation. If a context is given but does not contain the answer, answer from your own knowledge; never say that the answer is unknown or cannot be found.
+\end{quote}
+It is followed by five few-shot turns, each a user message \texttt{Question: \textit{q}\textbackslash nAnswer:} and an assistant message with the answer:
+Which planet is known as the Red Planet? -- Mars;
+Who wrote the play Hamlet? -- William Shakespeare;
+In which year did the Berlin Wall fall? -- 1989;
+How did Princess Diana die? -- Car crash;
+How is Stefani Germanotta better known? -- Lady Gaga.
+The final user message is \texttt{Question: \textit{q}\textbackslash nAnswer:} for \cb{}, and for retrieval and \oracle{} runs \texttt{Context:\textbackslash n} followed by the $k$ passages separated by blank lines, then \texttt{\textbackslash n\textbackslash nQuestion: \textit{q}\textbackslash nAnswer:}.
+If the \oracle{} list of a question is empty, the \cb{} prompt is used.
 
 \end{document}
