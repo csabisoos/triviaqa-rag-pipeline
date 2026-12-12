@@ -130,8 +130,13 @@ The cross-encoder costs about 0.1\,s per question on a T4 GPU (Table~\ref{tab:co
 
 \subsection{Question answering}
 \label{sec:res-qa}
-% Table 2 with 95% bootstrap CIs; CB < RAG < oracle per model?
-% Differences are called significant only on the paired bootstrap.
+For both models, \test{} EM follows \cb{} $<$ \ragbm{} $<$ \ragrr{} $<$ \oracle{} (Table~\ref{tab:qa}).
+Retrieval gives the largest gain: \ragbm{} adds 39.1 EM to \cb{} for \qwensmall{} and 33.3 for \qwenlarge{}, both significant (Table~\ref{tab:paired}).
+Reranking adds a further 3.7 and 3.4 EM, which is not significant in EM, although the F1 gain is.
+The \oracle{} is still 4.7 and 3.4 EM above \ragrr{}; this difference is significant but small, and its lower bound is +0.7.
+With the gap measure of Section~\ref{sec:baselines}, \ragbm{} closes 82\% (\qwensmall{}) and 83\% (\qwenlarge{}) of the \cb{}--\oracle{} gap, and \ragrr{} 90\% and 92\%.
+\qwenlarge{} is significantly better than \qwensmall{} in every condition, but the difference shrinks as the context gets better: +12.1 EM in \cb{}, +6.4 with \ragbm{}, +6.1 with \ragrr{} and +4.7 with \oracle{} passages.
+Retrieval thus helps the smaller model more.
 
 \subsection{Retrieval versus QA}
 \label{sec:res-retr-qa}
