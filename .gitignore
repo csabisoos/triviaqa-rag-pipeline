@@ -3,6 +3,19 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .venv/
+.pytest_cache/
+
+# LaTeX build output
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+report/*.pdf
+
+# Editor / tool settings
+.claude/
 
 # macOS
 .DS_Store
