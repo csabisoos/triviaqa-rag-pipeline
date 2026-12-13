@@ -42,7 +42,6 @@ The LLM judge agrees with the 100 manual labels in 91.0% of cases (κ = 0.765), 
 - `docs/experiment_log.md` – measured numbers and design decisions cited in the report.
 - `docs/report.pdf` – the compiled report.
 - `docs/reading_notes/` – notes on the papers cited in the report.
-- `docs/Final Project-RAG.pdf`, `docs/QA-systems.pdf` – course material (task description and lecture slides), not our work.
 - `LICENSE` – MIT for our code; `third_party/triviaqa/` keeps its own Apache 2.0 license.
 
 ## How to run
