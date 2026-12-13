@@ -20,7 +20,7 @@ R@5 from Table 1 and EM / F1 from Table 2 of the report (`report/tables.tex`).
 | RAG-rerank (shared) | 94.6 | 76.4 | 82.4 | 83.8 | 89.7 |
 | Oracle | – | 84.2 | 89.8 | 88.9 | 94.3 |
 
-Significance is from the paired bootstrap in `report/tables_appendix.tex` (95% CI of the EM difference excludes 0; no multiple-testing correction).
+Significance is from the paired bootstrap in `report/tables_appendix.tex` (95% CI of the EM difference excludes 0; no multiple-testing correction). Differences are computed before rounding, so they can differ by 0.1 from the difference of the rounded table values.
 
 - **Retrieval gives the largest gain:** RAG-BM25 adds 39.1 EM to CB for Qwen2.5-1.5B and 33.3 for Qwen3-4B (both significant).
 - **The reranker improves recall more than EM:** R@5 rises from 91.9 to 96.0, but the EM gain (+3.7 and +3.4) is not significant. The oracle is still significantly above RAG-rerank (+4.7 and +3.4).
@@ -36,14 +36,18 @@ The LLM judge agrees with the 100 manual labels in 91.0% of cases (κ = 0.765), 
 - `scripts/make_tables.py` – writes the report's LaTeX tables from `results/*.json`.
 - `third_party/` – external code, e.g. the official TriviaQA scorer.
 - `results/` – metrics and figures written by the notebooks.
-- `results/annotation/` – the 100-item manual annotation: `A_50_labeled.csv`, `B_50_labeled.csv` and the key `sample100_key.csv`.
+- `results/annotation/` – the 100-item manual annotation: `A_50_labeled.csv`, `B_50_labeled.csv` and the key `sample100_key.csv`. `14_judge` writes the blind files to Drive; the labelled files were copied here by hand.
 - `report/` – the ACL report (LaTeX).
 - `tests/` – unit tests for `src/` and `scripts/`.
 - `docs/experiment_log.md` – measured numbers and design decisions cited in the report.
+- `docs/report.pdf` – the compiled report.
+- `docs/reading_notes/` – notes on the papers cited in the report.
+- `docs/Final Project-RAG.pdf`, `docs/QA-systems.pdf` – course material (task description and lecture slides), not our work.
+- `LICENSE` – MIT for our code; `third_party/triviaqa/` keeps its own Apache 2.0 license.
 
 ## How to run
 
-The notebooks run in Google Colab: they clone this repo and keep data, chunks, rankings and predictions on Google Drive. Start with `00_setup.ipynb`. **GPU** marks the notebooks that need a T4 GPU runtime; the others run on CPU. Dependencies are in `requirements.txt`.
+The notebooks run in Google Colab: they clone this repo and keep data, chunks, rankings and predictions on Google Drive. Start with `00_setup.ipynb`. **GPU** marks the notebooks that need a T4 GPU runtime; the others run on CPU. Dependencies are in `requirements.txt` (the versions used in the report are pinned; `pytest` is for the tests).
 
 | Notebook | GPU | What it does | Writes to `results/` |
 |---|:-:|---|---|

@@ -137,8 +137,7 @@ def t_errors(r):
                "retr.\\ err.: wrong and the answer is not in the top 5. Helps: \\cb{} wrong, RAG right; "
                "hurts: \\cb{} right, RAG wrong; net = helps $-$ hurts.")
     tex = table("errors", caption, "llrrrrrrr", head, body, wide=True)
-    tex = tex.replace("\\small\n", "\\small\n  \\setlength{\\tabcolsep}{4pt}\n", 1)  # with the default 6pt the table is wider than the page
-    return tex.replace("\\label{tab:errors}", "\\label{tab:errors}\\label{tab:cbrag}")
+    return tex.replace("\\small\n", "\\small\n  \\setlength{\\tabcolsep}{4pt}\n", 1)  # with the default 6pt the table is wider than the page
 
 
 def t_judge(r):

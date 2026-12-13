@@ -1,4 +1,5 @@
-bm25s
-sentence-transformers
-transformers
+bm25s==0.3.17
+sentence-transformers==5.7.0
+transformers==5.24.0
 accelerate
+pytest
