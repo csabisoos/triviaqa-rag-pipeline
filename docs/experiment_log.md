@@ -37,9 +37,9 @@ Prompt v2:
 - Decision: after freezing, the same prompt is used for every condition (CB, RAG-BM25, RAG-rerank, oracle).
 - Resume check passed (rerun skipped all 20 qids).
 
-## 2026-12-05 – Chunking and BM25
+## 2026-12-04 – Chunking and BM25
 
-- **Source notebook:** `notebooks/03_retrieval.ipynb` (commit `c8d5a9f`)
+- **Source notebook:** `notebooks/03_retrieval.ipynb`
 - **Environment:** Colab CPU runtime, bm25s 0.3.17.
 - Chunking: 100-word windows, 50-word stride, only the question's own Wikipedia documents.
 - has_answer: a gold alias occurs as whole words after the official scorer's normalisation.
@@ -75,7 +75,7 @@ Prompt v2:
 
 ## 2026-12-04 – Closed-book results, prompt v4
 
-- **Source notebook:** `notebooks/04_closed_book.ipynb` (commit `cfb4b16`)
+- **Source notebook:** `notebooks/04_closed_book.ipynb`
 - **Environment:** Colab Tesla T4, transformers 5.24.0, float16, greedy, `batch_size=16`, `max_new_tokens=32`.
 
 From `results/cb_v4.json`:
@@ -98,7 +98,7 @@ Generation speed (`batch_size=16`, T4), s/question:
 
 ## 2026-12-04 – BM25 Recall@k, answer-in-docs ceiling, oracle passages
 
-- **Source notebook:** `notebooks/06_recall_oracle.ipynb` (commit `442d2c5`)
+- **Source notebook:** `notebooks/06_recall_oracle.ipynb`
 - **Environment:** Colab CPU runtime.
 - has_answer is read from the chunks files (official scorer normalisation, whole-word match), not recomputed.
 - Recall@k: % of questions with a has_answer passage among the top-k BM25 ids. The denominator is all questions; an empty ranking is a miss.
@@ -118,7 +118,7 @@ From `results/retrieval_bm25.json` (1 decimal):
 
 ## 2026-12-04 – Tuning k
 
-- **Source notebook:** `notebooks/06_tune_k.ipynb` (commit `13669ca`)
+- **Source notebook:** `notebooks/06_tune_k.ipynb`
 - **Environment:** Colab Tesla T4, `batch_size=16`.
 - Qwen/Qwen2.5-1.5B-Instruct, VAL-1000, RAG with BM25 top-k, prompt v4.
 
@@ -138,7 +138,7 @@ From `results/k_tuning_v4.json`:
 
 ## 2026-12-05 – Cross-encoder reranking
 
-- **Source notebook:** `notebooks/07_rerank.ipynb` (commit `1cd144a`)
+- **Source notebook:** `notebooks/07_rerank.ipynb`
 - **Environment:** Colab Tesla T4, sentence-transformers 5.7.0.
 - Model: `cross-encoder/ms-marco-MiniLM-L6-v2`. Pairs (question, passage); only the BM25 top-50 ids are rescored, so Recall@50 and the ceiling cannot change.
 
@@ -157,7 +157,7 @@ From `results/retrieval_bm25.json` and `results/retrieval_rerank.json` (1 decima
 
 ## 2026-12-06 – RAG, reranked RAG and oracle runs
 
-- **Source notebook:** `notebooks/08_qa_runs.ipynb` (commit `68e3d0b`)
+- **Source notebook:** `notebooks/08_qa_runs.ipynb`
 - **Environment:** Colab Tesla T4, fp16, `batch_size=16`.
 - Setup: prompt v4, k = 5 (from k tuning), greedy, `max_new_tokens=32`. Both models, VAL-1000 and TEST. Contexts: BM25 top-5, BM25+cross-encoder top-5, oracle top-5 (empty oracle list -> closed-book prompt; 17 such questions on VAL-1000, 0 on TEST).
 
@@ -180,7 +180,7 @@ Table 2 (EM / F1), from `results/qa_v4.json`:
 - Checks: TEST scores match the official scorer CLI for every condition; 1.5B RAG-BM25 VAL-1000 answers are 1000/1000 identical to the k-tuning run (determinism). Long answers (>5 words) stay at or below 3.1%. The keyword refusal heuristic flags a few 4B RAG answers on VAL-1000 (9 BM25, 6 rerank, 3 oracle).
 - Speed: 1.5B 0.24-0.25 s/question, 4B 0.68-0.72 s/question, no OOM at `batch_size=16`.
 
-## 2026-12-06 – Retrieval vs generator and CB vs RAG analysis (notebooks/09_analysis.ipynb, commit 1b77850)
+## 2026-12-06 – Retrieval vs generator and CB vs RAG analysis (notebooks/09_analysis.ipynb)
 
 - Definitions: in_context = first_hit <= k (k = 5, Recall@k containment rule). Table 4 per RAG run: correct / generator_error (in context, EM 0) / parametric (not in context, EM 1) / retrieval_error. Table 5 vs closed-book, same model: both_right / helps / hurts / both_wrong. Per-question EM from the official scorer.
 
@@ -208,7 +208,7 @@ Table 5, TEST (counts):
 - Findings: on TEST, 74-86% of wrong answers are generator errors (answer in the top-5, EM 0). Reranking halves retrieval errors (19 -> 9, 12 -> 6) but barely changes generator errors (53 -> 52, 41 -> 37). Hurts stay at 3-5%, non-zero even for oracle. Generator errors are an upper bound: they include alias mismatches and incidental has_answer matches.
 - Checks: per-question EM means reproduce `qa_v4.json`; TEST in-context rate equals Recall@5; (helps - hurts)/n equals EM(RAG) - EM(CB) everywhere.
 
-## 2026-12-07 – Bootstrap confidence intervals (notebooks/10_bootstrap.ipynb, commits 1fdd769 and ccc47cd)
+## 2026-12-07 – Bootstrap confidence intervals (notebooks/10_bootstrap.ipynb)
 
 - Setup: TEST (297), per-question EM/F1 from the official scorer, 1000 percentile-bootstrap resamples, seed 0, 95% CI. Paired bootstrap (same resampled questions) for differences; significant = CI excludes 0.
 
@@ -230,7 +230,7 @@ Table 2, TEST:
 - Borderline: oracle - RAG-rerank and 4B - 1.5B on oracle have a lower bound of +0.67 (2 questions). 24 comparisons, no multiple-testing correction.
 - Poster figure: `results/fig_qa_test.png` (TEST EM per condition and model, 95% CI error bars).
 
-## 2026-12-10 – Global corpus BM25 (notebooks/13_global_retrieval.ipynb, commit 1807c46)
+## 2026-12-10 – Global corpus BM25 (notebooks/13_global_retrieval.ipynb)
 
 - Why: instructor feedback at the poster session: retrieve from one shared corpus instead of each question's own articles.
 - Setup: corpus = union of the doc_files of val and test, 9116 articles, each chunked once (100 words, stride 50) -> 676,299 passages; one bm25s index (English stopwords, no stemmer), build 132 s, 2.4 GB RAM; top-50 per question, 13.5 ms/question (test), 7.0 (val). has_answer counts a passage from any article (open-domain definition).
@@ -247,7 +247,7 @@ Recall@k (%), per-question (`results/retrieval_bm25.json`) vs global (`results/r
 - Findings: Recall drops by 1.7-4.3 points at k <= 5 (R@5 -3.0 test, -4.3 val) and by 4-5 at k = 10-20; 37-44% of the top-5 passages come from other questions' articles. 20 test questions lose the answer from the top-5 (e.g. Acmeism -> Irish_poetry.txt, Smersh -> KGB.txt).
 - Caveat: the corpus holds only the articles linked to val/test questions, so it is easier than full-Wikipedia open-domain retrieval; answer hits in other articles can include incidental alias matches.
 
-## 2026-12-10 – LLM-as-a-judge j1 (notebooks/14_judge.ipynb, commits fe6cdea and d969303)
+## 2026-12-10 – LLM-as-a-judge j1 (notebooks/14_judge.ipynb)
 
 - Setup: Qwen3-4B-Instruct-2507 as judge, greedy, max 5 new tokens; input question, gold Value, first 15 aliases, prediction; output CORRECT/INCORRECT; 3 invented few-shot examples. Prompt fixed on 20 VAL-1000 cases (20/20 agreed with a human check), no revision. 8 TEST runs x 297, 0 unparsed, ~57 s per run on a T4.
 
@@ -267,7 +267,7 @@ TEST (n = 297, `results/judge_j1.json`; EM1&J0 / EM0&J1 are question counts):
 - Findings: judge accuracy is 3.0-5.1 points above EM in every condition, the ranking of conditions is unchanged; 4.7-6.4% of test questions are EM-wrong but judge-correct. Disagreement goes both ways: the 47 EM1&J0 cases are 16 questions; only 1 is due to the 15-alias limit, 11 match no raw alias (EM accepts them through the verified set's HumanAnswers, which the official scorer adds to the ground truths: `third_party/triviaqa/evaluation/triviaqa_evaluation.py:77`). By hand: judge too strict on 5 (full titles, qualifiers), judge defensible and EM too lenient on 8 (noisy gold answers), 3 debatable. Kept j1: no prompt change after seeing test cases.
 - Manual annotation sample: 100 random (model, cond, qid) test outputs (seed 0), 72 with EM = 1; blind files A_50.csv / B_50.csv on Drive; labelling next.
 
-## 2026-12-12 – Global corpus reranking (notebooks/15_global_rerank.ipynb, commit e905ef0)
+## 2026-12-12 – Global corpus reranking (notebooks/15_global_rerank.ipynb)
 
 - Setup: the global BM25 top-50 (676,299-passage corpus) reranked with the same cross-encoder (ms-marco-MiniLM-L6-v2, batch 64) as the per-question reranking; texts loaded from the corpus 1000 questions at a time. 138 ms/question (test), 117 ms/question (val, 924 s in total) on a T4.
 
@@ -287,7 +287,7 @@ Recall@k (%), per-question (`results/retrieval_bm25.json`, `results/retrieval_re
 - Findings: reranking helps more in the global scope (R@5 +5.7 test / +10.7 val vs +4.0 / +8.8 per-question); global rerank R@5 is above per-question BM25 and 1.3 / 2.4 points below per-question rerank. The own-doc share of the top-5 rises (62.8 -> 71.1, 55.6 -> 61.9), so the reranker filters out part of the passages from other questions' articles. 17 test questions enter the top-5 after reranking (e.g. Smersh: BM25 top-1 from KGB.txt, rerank top-1 from its own Death_to_Spies.txt).
 - Checks: same pid set per question as global BM25; R@50 unchanged (98.7 / 93.5).
 
-## 2026-12-12 – RAG on the global corpus (notebooks/16_global_qa.ipynb, commits f380a1f and 9a886d1)
+## 2026-12-12 – RAG on the global corpus (notebooks/16_global_qa.ipynb)
 
 - Setup: identical to 08 (prompt v4, k = 5, greedy, max_new_tokens 32, batch 16, same splits and official scorer); contexts = first 5 pids of the global BM25 / global rerank rankings, texts from `corpus/global.jsonl`. Every context has 5 passages. OOM fix for the 4B model: `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and JAX on CPU (bm25s import); no effect on the numbers. TEST scores match the official scorer CLI.
 
@@ -304,7 +304,7 @@ Global F1 (BM25-global / rerank-global): test 76.14 / 82.36 for 1.5B, 86.82 / 89
 
 - Findings: the global scope costs 2-5 EM on TEST (BM25 -5.39 / -2.36, rerank -3.03 / -1.68 for 1.5B / 4B); reranking gains more in the global scope (+6.06 / +4.04 EM vs +3.70 / +3.37 per-question); global rerank is above per-question BM25 for both models on both splits. Gap closed (CB -> oracle), global: BM25 71% / 77%, rerank 84% / 87%. The 1.5B model loses more EM than Recall@5 drops (-5.4 vs -3.0), possibly distracting passages from other articles (to be checked with the retrieval-vs-generator split). Significance not tested yet (paired bootstrap next).
 
-## 2026-12-12 – Global corpus: retrieval vs generator analysis (Tables 4 and 5, distractors) (notebooks/17_global_analysis.ipynb, commit e47e90a)
+## 2026-12-12 – Global corpus: retrieval vs generator analysis (Tables 4 and 5, distractors) (notebooks/17_global_analysis.ipynb)
 
 - Setup: the 09 analysis repeated for the global runs of 16, k = 5, same definitions. `ragbm25global` uses the `bm25global` hits, `ragrerankglobal` the `rerankglobal` hits; in_context = first_hit <= 5 in the global ranking. Distractors: among the in-context questions, generator error rate (EM 0) when all 5 passages come from the question's own articles (own_top5 = 5, "all own") vs when at least one comes from another question's article (own_top5 < 5, "mixed"). Output `results/analysis_global_v4.json`.
 
@@ -365,7 +365,7 @@ TEST (n = 297, `results/judge_j1.json`; EM1&J0 / EM0&J1 are question counts):
 - Findings: scope loss (global - per-question) by judge accuracy is 1.5B BM25 -4.71, rerank -3.37; 4B BM25 +0.34, rerank -1.01, vs by EM -5.39, -3.03, -2.36, -1.68. The judge shrinks the 4B BM25 loss to zero; for 1.5B the loss remains. EM1&J0 over all 12 runs: 64 cases, the same 16 questions as on the 8 per-question runs.
 - Note: 4B BM25-global has the most EM0&J1 cases (23), so its judge gain rests on judge-only acceptances; how accurate the judge is will be measured against the manual labels (Table 6).
 
-## 2026-12-12 – Bootstrap for the global corpus runs (notebooks/18_bootstrap_global.ipynb, commit 6c2bb8f)
+## 2026-12-12 – Bootstrap for the global corpus runs (notebooks/18_bootstrap_global.ipynb)
 
 - Setup: as in 10: TEST (297), per-question EM/F1 from the official scorer, 1000 percentile-bootstrap resamples, seed 0, 95% CI; paired bootstrap for differences, significant = CI excludes 0. The 8 per-question CIs reproduce `results/bootstrap_v4.json`. Output `results/bootstrap_global_v4.json`.
 
@@ -393,7 +393,7 @@ Paired differences, EM [95% CI] (F1 in brackets), * = significant:
 - Findings: the scope loss is significant only for 1.5B BM25 (EM and F1), plus 1.5B rerank in F1 at the border (upper bound -0.08); none for 4B. Reranking in the global scope is significant for both models in EM too (per-question it was significant only in F1). Global rerank does not differ significantly from per-question BM25. The oracle gap stays significant.
 - Caveat: 28 comparisons, no multiple-testing correction. Borderline results (a CI bound within 0.08-0.67 of 0: 1.5B BM25 scope EM, 1.5B rerank scope EM and F1, 4B rerank-in-global EM and F1) are fragile.
 
-## 2026-12-12 – Judge validation against manual labels (Table 6) (notebooks/19_judge_validation.ipynb, commits 15bf0fc and e1dd2cd)
+## 2026-12-12 – Judge validation against manual labels (Table 6) (notebooks/19_judge_validation.ipynb)
 
 - Setup: 100 random TEST outputs (unique (model, cond, qid) triples, `random.Random(0)`, drawn in 14), 50 per annotator (A: ids 1-50, B: ids 51-100), labelled 1/0 by hand blind to EM, judge verdict, model and condition. No overlap between the annotators, so no inter-annotator κ. Reference = manual label; judge None counts as 0 (there were none). Cohen's κ via `evaluate.cohen_kappa`; paired bootstrap on the per-item agreement vectors (1000 resamples, seed 0, 95% CI). Output `results/judge_validation_j1.json`; labels in `results/annotation/` (71 of 100 labelled correct).
 
